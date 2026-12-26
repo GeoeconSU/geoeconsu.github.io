@@ -20,7 +20,7 @@
 <nav class="nav" id="nav" aria-label="Main">
   <a class="brand" href="#top"><img src="assets/gsu-mark.webp" alt="GSU" width="44" height="44"><span>Geoeconomic<br>Strategy Unit</span></a>
   <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
-  <div class="nav-links" id="navLinks">
+  <div class="nav-links" id="navLinks" data-lenis-prevent>
     <a href="#about">About</a>
     <a href="#services">Services</a>
     <a href="#rao">Country scores</a>
@@ -155,7 +155,7 @@
       </div>
     </div>
     <div class="stage-book">
-      <div class="book" tabindex="0" role="group" aria-label="Preview of the selected edition. Use the arrow keys to turn pages."></div>
+      <div class="book" tabindex="0" role="group" aria-label="Preview of the selected edition. Use the arrow keys to turn pages."><noscript><img src="assets/covers/grb-q3-2026.webp" alt="Cover" width="340" height="482"></noscript></div>
       <div class="book-foot"><div class="book-nav"><button type="button" data-prev aria-label="Previous pages">‹</button><button type="button" data-next aria-label="Next pages">›</button></div><p class="book-hint"><span class="wide">Scroll over the book to turn the pages</span><span class="narrow">Tap the book to turn the pages</span></p></div>
     </div>
   </div>
@@ -172,7 +172,7 @@
       </div>
     </div>
     <div class="stage-book">
-      <div class="book" tabindex="0" role="group" aria-label="Preview of the selected edition. Use the arrow keys to turn pages."></div>
+      <div class="book" tabindex="0" role="group" aria-label="Preview of the selected edition. Use the arrow keys to turn pages."><noscript><img src="assets/covers/india-horizon-2026-10.webp" alt="Cover" width="340" height="482"></noscript></div>
       <div class="book-foot"><div class="book-nav"><button type="button" data-prev aria-label="Previous pages">‹</button><button type="button" data-next aria-label="Next pages">›</button></div><p class="book-hint"><span class="wide">Scroll over the book to see the contents and foreword</span><span class="narrow">Tap the book to see the contents and foreword</span></p></div>
     </div>
   </div>
@@ -275,8 +275,8 @@
   </div>
 </footer>
 
-<div class="gate-overlay" id="gateOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="gateTtl">
-  <div class="gate-modal">
+<div class="gate-overlay" id="gateOverlay" data-lenis-prevent hidden role="dialog" aria-modal="true" aria-labelledby="gateTtl">
+  <div class="gate-modal" tabindex="-1">
     <button class="gate-close" type="button" aria-label="Close">×</button>
     <div id="gateForm">
       <p class="gate-ey">Geoeconomic Risk Barometer, <span id="gateEdition"></span></p>

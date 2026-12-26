@@ -15,6 +15,7 @@ function inView(el, fn, margin = '0px 0px -4% 0px') {
 const nav = $('#nav'), menuBtn = $('#menuBtn'), links = $('#navLinks');
 menuBtn.addEventListener('click', () => { const o = links.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', o); });
 links.addEventListener('click', e => { if (e.target.tagName === 'A') { links.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { menuBtn.click(); menuBtn.focus(); } });
 let lastY = 0;
 function navState() { const y = scrollY; nav.classList.toggle('solid', y > 80); nav.classList.toggle('hide', y > lastY && y > 400 && !links.classList.contains('open')); lastY = y; }
 addEventListener('scroll', navState, { passive: true }); navState(); nav.classList.remove('hide');
@@ -62,7 +63,7 @@ function bookStage(section) {
   const books = GSUBook.group(section.dataset.group); if (!books.length) return;
   const host = $('.book', section), list = $('.editions', section);
   const prev = $('[data-prev]', section), next = $('[data-next]', section);
-  const s = { section, book: null, target: 0, cur: 0, pending: null, lastOwn: 0, snap: 0, near: false };
+  const s = { section, book: null, target: 0, cur: 0, pending: null, lastOwn: 0, snap: 0, from: 0, near: false };
   const buttons = () => { if (prev) { prev.disabled = s.target <= .001; next.disabled = s.target >= s.book.max - .001; } };
   s.buttons = buttons;
   function mount(b) { s.book = GSUBook.mount(host, b); s.cur = 0; s.target = 0; s.pending = null; section.dataset.current = b.slug; buttons(); if (s.near) s.book.load(); }
@@ -82,24 +83,28 @@ function bookStage(section) {
   choose(books[0], first);
   $$('[data-request]', section).forEach(btn => btn.addEventListener('click', () => {
     const b = s.pending || s.book.book;
-    if (b.gate) openGate(b.gate, btn); else if (b.href) window.open(b.href, '_blank', 'noopener'); else { subject = b.title; pickKind('subscribe'); goTo('#contact'); }
+    if (b.gate) openGate(b.gate, btn); else if (b.href) window.open(b.href, '_blank', 'noopener'); else { subject = b.title; pickKind('subscribe'); goTo('#contact'); $('#cName').focus({ preventScroll: true }); }
   }));
   const step = d => { if (s.pending) return; s.target = clamp(Math.round(s.target) + d, 0, s.book.max); s.book.load(); buttons(); };
   if (prev) { prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); }
   host.addEventListener('click', e => { const r = host.getBoundingClientRect(); step(s.target < .5 || e.clientX > r.left + r.width / 2 ? 1 : -1); });
   host.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
   host.addEventListener('wheel', e => {
-    if (s.pending) return;
+    if (s.pending || e.ctrlKey) return;                                                     /* ctrl + wheel is zoom, also for trackpad pinches */
     const now = performance.now(), dir = Math.sign(e.deltaY);
     if (!dir) return;
     if (now - lastPageWheel < 260 && now - s.lastOwn > 260) return;                        /* the page is mid-scroll and just passing under the pointer */
     if ((dir > 0 && s.target >= s.book.max - .001) || (dir < 0 && s.target <= .001)) return; /* nothing left to turn: give the wheel back to the page */
     e.preventDefault(); e.stopPropagation();
+    if (now - s.lastOwn > 260) s.from = Math.round(s.target);
     s.lastOwn = now;
     const px = e.deltaMode === 1 ? e.deltaY * 34 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
     s.target = clamp(s.target + px / 300, 0, s.book.max);
     s.book.load(); buttons();
-    clearTimeout(s.snap); s.snap = setTimeout(() => { s.target = Math.round(s.target); buttons(); }, 200);   /* settle flat on a spread */
+    clearTimeout(s.snap); s.snap = setTimeout(() => {                            /* settle flat on a spread; even a small turn moves on by one */
+      const moved = s.target - s.from, near = Math.round(s.target);
+      s.target = s.from = clamp(near === s.from && Math.abs(moved) > .05 ? s.from + Math.sign(moved) : near, 0, s.book.max); buttons();
+    }, 200);
   }, { passive: false });
   inView(section, () => { s.near = true; s.book.load(); }, '900px 0px 900px 0px');
   stages.push(s);
@@ -205,10 +210,13 @@ segs.forEach((b, i) => {
   b.addEventListener('click', () => { subject = ''; pickKind(b.dataset.kind); });
   b.addEventListener('keydown', e => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const n = segs[(i + 1) % segs.length]; n.click(); n.focus(); });
 });
+function clearError() { statusEl.classList.remove('bad'); statusEl.textContent = ''; form.append(statusEl); $$('[aria-invalid]', form).forEach(f => { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); }); }
+form.addEventListener('input', () => { if (statusEl.classList.contains('bad')) clearError(); });
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])), sub = kind === 'subscribe';
-  const stop = (id, text) => { statusEl.textContent = text; $(id).focus(); };
+  const stop = (id, text) => { const f = $(id); f.after(statusEl); statusEl.textContent = text; statusEl.classList.add('bad'); f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', 'cStatus'); f.focus(); };
+  clearError();
   if (d.name.length < 2) return stop('#cName', 'Please enter your full name.');
   if (!VALID_EMAIL.test(d.email)) return stop('#cEmail', 'Please enter a valid work email.');
   if (!sub && d.message.length < 10) return stop('#cMsg', 'Please tell us what you need help with.');
@@ -223,7 +231,7 @@ form.addEventListener('submit', async e => {
 
 /* readers download the PDF at once, and /contact emails their name and email to the team */
 const saveReader = (name, email, pdf) => post('/contact', { name, email, role: 'Report download', message: 'Downloaded from the homepage: ' + pdf });
-const gate = $('#gateOverlay'); let gatePdf = '', gateFrom = null;
+const gate = $('#gateOverlay'); let gatePdf = '', gateFrom = null, gateBusy = false;
 function openGate(pdf, from) {
   gatePdf = pdf; gateFrom = from; gate.hidden = false; document.body.style.overflow = 'hidden'; if (lenis) lenis.stop();
   $('#gateForm').hidden = false; $('#gateSuccess').hidden = true; $('#gateError').hidden = true;
@@ -232,26 +240,28 @@ function openGate(pdf, from) {
 }
 function closeGate() { gate.hidden = true; document.body.style.overflow = ''; if (lenis) lenis.start(); if (gateFrom) gateFrom.focus({ preventScroll: true }); }
 $('#gateForm form').addEventListener('submit', async e => {
-  e.preventDefault();
+  e.preventDefault(); if (gateBusy) return;
   const pdf = gatePdf, name = $('#gateName').value.trim(), email = $('#gateEmail').value.trim(), btn = $('#gateSubmitBtn'), err = $('#gateError');
   const stop = (id, text) => { err.textContent = text; err.hidden = false; $(id).focus(); };
   if (name.length < 2) return stop('#gateName', 'Please enter your full name.');
   if (!VALID_EMAIL.test(email)) return stop('#gateEmail', 'Please enter a valid work email.');
-  btn.textContent = 'One moment…'; btn.disabled = true; err.hidden = true;
+  btn.textContent = 'One moment…'; gateBusy = true; btn.setAttribute('aria-disabled', 'true'); err.hidden = true;
   /* the reader gets the file even if saving fails or takes more than 6 seconds */
   try { await Promise.race([saveReader(name, email, pdf), new Promise(r => setTimeout(r, 6000))]); }
   catch (ex) { console.warn('Reader details were not saved', ex); }
-  btn.textContent = 'Download the report'; btn.disabled = false;
+  btn.textContent = 'Download the report'; gateBusy = false; btn.removeAttribute('aria-disabled');
   if (gate.hidden || gatePdf !== pdf) return;
   $('#gateForm').hidden = true; $('#gateSuccess').hidden = false; $('#gateDone').focus();
   $('#gateLink').click();
 });
 $('.gate-close').addEventListener('click', closeGate);
 gate.addEventListener('click', e => { if (e.target === gate) closeGate(); });
-gate.addEventListener('keydown', e => {
+document.addEventListener('keydown', e => {
+  if (gate.hidden) return;
   if (e.key === 'Escape') return closeGate();
   if (e.key !== 'Tab') return;
   const f = $$('button,input,a', gate).filter(x => x.offsetParent), first = f[0], last = f[f.length - 1];
+  if (!gate.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 
