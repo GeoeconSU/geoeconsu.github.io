@@ -66,3 +66,6 @@ Sentiment_analysis.pdf
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# Local build of the homepage preview (tools/build_site.py)
+_site/

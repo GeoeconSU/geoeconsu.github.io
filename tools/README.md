@@ -30,12 +30,38 @@ Needs Python 3 with `pip install pymupdf pillow`.
 
 | File | Job |
 | --- | --- |
-| `index-new.html` | page markup |
+| `index.html` | page markup |
 | `assets/site.css`, `assets/site.js` | styles and section behaviour |
 | `assets/book.js` | the flip-book component (`GSUBook.mount`) |
-| `assets/ambient.js` | dot-field background and the silver pointer |
+| `assets/ambient.js` | dot-field background |
 | `assets/globe.classic.js`, `assets/land-mask.js` | hero globe and its continent mask |
 | `assets/books/` | generated page images and manifest |
+| `assets/covers/` | small report covers on the table in "Three ways to work with us" |
+| `assets/cursors/` | the pointer: a plain arrow and hand |
+| `logos/` | partner and client logos |
+| `briefs.json`, `videos.json` | newest briefs and videos; the page shows the latest three of each |
+
+## Add a partner
+
+Copy one `<li class="partner">` block in the "Our partners" section of `index.html`. Put the logo in `logos/`
+with a transparent background and set `--w` to the width it should have on the page. For a logo made for dark
+backgrounds, use `class="tile navy"`.
+
+## Build and check a preview
+
+```bash
+python tools/build_site.py
+```
+
+It copies the homepage and only the files it uses into `_site/`, and stops with a list if an image, page or
+link is missing. `.github/workflows/preview.yml` runs the same command on every push to `homepage-2027`.
+
+In the company repository the workflow only checks. It does not publish there, because GitHub Pages in that
+repository serves geoecon.solutions and would replace the live site. To host a preview, push the branch to
+another repository and set Settings, Pages, Source to "GitHub Actions".
+
+The forms work only on geoecon.solutions and http://localhost:8000. On a preview address they show the
+"not sent" message, because the mail worker accepts no other address.
 
 ## Add or replace a team photo
 

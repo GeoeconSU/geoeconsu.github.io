@@ -1,9 +1,6 @@
-/* Ambient background and pointer for the GSU homepage. No dependencies.
-   - A fixed canvas holds a quiet grid of dots. Near the pointer the dots light up, drift apart and
-     link into a faint mesh; the light trails behind the pointer and fades. Clicks send a ring through
-     the grid. Left alone, single dots surface and sink at random.
-   - On devices with a mouse the pointer becomes a silver arrow with a soft halo that trails it.
-   Reduced-motion: a still grid, the native pointer, nothing else. */
+/* Ambient background for the GSU homepage. No dependencies.
+   A fixed canvas holds a quiet grid of dots. Near the pointer the dots light up and link into a faint
+   mesh that trails and fades. Clicks send a ring through the grid. With reduced motion it is a still grid. */
 (function () {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -114,51 +111,25 @@
       for (let j = 0; j < xs.length; j++) { ctx.moveTo(xs[j] + rs[j], ys[j]); ctx.arc(xs[j], ys[j], rs[j], 0, 6.2832); }
       ctx.fill();
     }
-    if (halo) {
-      hx += (ptr.x - hx) * Math.min(1, .2 * k); hy += (ptr.y - hy) * Math.min(1, .2 * k);
-      halo.style.transform = `translate3d(${hx.toFixed(1)}px,${hy.toFixed(1)}px,0)`;
-    }
   }
   function start() { if (!raf && !reduced) { tPrev = 0; raf = requestAnimationFrame(tick); } }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
 
-  /* ---- the pointer ---- */
-  let cur = null, halo = null, hx = 0, hy = 0;
-  function makeCursor() {
-    cur = document.createElement('div'); cur.className = 'cursor'; cur.setAttribute('aria-hidden', 'true');
-    cur.innerHTML = '<svg viewBox="0 0 32 32"><defs><linearGradient id="cur-silver" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#ffffff"/><stop offset=".32" stop-color="#d5dae5"/><stop offset=".5" stop-color="#8f97a9"/>' +
-      '<stop offset=".62" stop-color="#eef1f6"/><stop offset="1" stop-color="#a3abbc"/></linearGradient></defs>' +
-      '<path d="M4 3v21.2l5.7-5.2 4.3 9.6 4.1-1.8-4.2-9.4h7.9z" fill="url(#cur-silver)" stroke="#0a0f1d" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/>' +
-      '<path d="M6.3 7.6v11.6" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".85" fill="none"/></svg>';
-    halo = document.createElement('div'); halo.className = 'cursor-halo'; halo.setAttribute('aria-hidden', 'true');
-    document.body.append(halo, cur);
-  }
-  const LINKS = 'a,button,[role="button"],label,summary,.flow-row,.pillar-list li,.slab,#canvas-container';
+  /* ---- pointer position only: the pointer itself is a plain CSS cursor (assets/cursors) ---- */
   function onMove(e) {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     ptr.x = e.clientX; ptr.y = e.clientY; ptr.last = performance.now();
-    if (!ptr.seen) { ptr.seen = true; ptr.sx = ptr.x; ptr.sy = ptr.y; hx = ptr.x; hy = ptr.y; if (cur) document.documentElement.classList.add('has-cursor'); }
-    if (!cur) return;
-    cur.style.transform = `translate3d(${ptr.x - 4}px,${ptr.y - 3}px,0)`;        /* 1:1 with the hand, tip on the hotspot */
-    const t = e.target, link = !!(t.closest && t.closest(LINKS)), text = !!(t.closest && t.closest('input,textarea,select'));
-    cur.classList.add('on'); halo.classList.add('on');
-    cur.classList.toggle('is-link', link); halo.classList.toggle('is-link', link);
-    cur.classList.toggle('is-text', text); halo.classList.toggle('is-text', text);
+    if (!ptr.seen) { ptr.seen = true; ptr.sx = ptr.x; ptr.sy = ptr.y; }
   }
 
   makeGlow(); resize();
   addEventListener('resize', resize);
   if (!reduced) {
     if (fine) {
-      makeCursor();
       addEventListener('pointermove', onMove, { passive: true });
-      addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { cur.classList.add('is-down'); halo.classList.add('is-down'); ripples.push({ x: e.clientX, y: e.clientY, r: 0, s: 1 }); ptr.last = performance.now(); } }, { passive: true });
-      addEventListener('pointerup', () => { cur.classList.remove('is-down'); halo.classList.remove('is-down'); }, { passive: true });
-      document.documentElement.addEventListener('mouseleave', () => { cur.classList.remove('on'); halo.classList.remove('on'); ptr.seen = false; });
-    } else {
-      addEventListener('pointerdown', e => { ripples.push({ x: e.clientX, y: e.clientY, r: 0, s: .8 }); ptr.last = performance.now(); }, { passive: true });
+      document.documentElement.addEventListener('mouseleave', () => { ptr.seen = false; });
     }
+    addEventListener('pointerdown', e => { ripples.push({ x: e.clientX, y: e.clientY, r: 0, s: .8 }); ptr.last = performance.now(); }, { passive: true });
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
     start();
   }
