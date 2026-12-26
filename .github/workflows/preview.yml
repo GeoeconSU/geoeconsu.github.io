@@ -4,7 +4,8 @@ name: Homepage preview
 # https://geoecon.solutions/preview/
 #
 # GitHub Pages serves this repository from main, so publishing means updating the preview/ folder on main.
-# The job changes nothing else on main. To take the preview down, delete that folder and this file.
+# The job changes nothing else on main. To take the preview down, delete the homepage-2027 branch first (a push to
+# it would bring the preview back), then delete preview/ and this file on main.
 
 on:
   push:

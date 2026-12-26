@@ -61,7 +61,8 @@ link is missing.
 at https://geoecon.solutions/preview/. It does that by updating the `preview/` folder on `main`, and changes
 nothing else there. Do not edit `preview/` by hand: the next push overwrites it.
 
-To put the page live, merge `homepage-2027` into `main`, then delete `preview/` and `preview.yml`.
+To put the page live, merge `homepage-2027` into `main` and delete the branch, since another push to it would bring
+the preview back. Then delete `preview/` and `preview.yml` on `main`.
 
 The forms work only on geoecon.solutions (the preview included) and http://localhost:8000, because the mail
 worker accepts no other address.

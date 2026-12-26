@@ -37,9 +37,8 @@
     }
     host.append(shadow, inner);
 
-    /* the cover and first spread load at once; the rest when asked, decoded off the main thread first */
+    /* pages load when the page asks for them (just before the section comes into view), decoded off the main thread */
     const loadImg = img => { if (img.src) return; img.src = img.dataset.src; if (img.decode) img.decode().catch(() => {}); };
-    imgs.slice(0, 3).forEach(loadImg);
     let loadedAll = false;
     function load() { if (loadedAll) return; loadedAll = true; imgs.forEach(loadImg); }
 

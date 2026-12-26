@@ -15,9 +15,17 @@ function inView(el, fn, margin = '0px 0px -4% 0px') {
 const nav = $('#nav'), menuBtn = $('#menuBtn'), links = $('#navLinks');
 menuBtn.addEventListener('click', () => { const o = links.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', o); });
 links.addEventListener('click', e => { if (e.target.tagName === 'A') { links.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+let lastY = 0;
+function navState() { const y = scrollY; nav.classList.toggle('solid', y > 80); nav.classList.toggle('hide', y > lastY && y > 400 && !links.classList.contains('open')); lastY = y; }
+addEventListener('scroll', navState, { passive: true }); navState(); nav.classList.remove('hide');
 let lenis = null;
 function goTo(target) { const el = typeof target === 'string' ? $(target) : target; if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -70 }); else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return; const t = $(a.getAttribute('href')); if (t) { e.preventDefault(); goTo(t); } });
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return; const t = $(a.getAttribute('href')); if (!t) return;
+  e.preventDefault(); goTo(t);
+  if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+  t.focus({ preventScroll: true });
+  history.replaceState(null, '', a.getAttribute('href'));
+});
 
 /* ---------- page motion: smooth scroll, headline, reveals ---------- */
 function split(el) { el.innerHTML = el.innerHTML.split(/(\s+)/).map(p => (/^\s+$/.test(p) ? ' ' : `<span class="w"><span>${p}</span></span>`)).join(''); return $$('.w > span', el); }
@@ -26,11 +34,9 @@ function pageMotion() {
   if (!motion) { showAll(); return; }
   gsap.registerPlugin(ScrollTrigger);
   if (window.Lenis) { lenis = new Lenis({ lerp: .09, smoothWheel: true }); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
-  let lastY = 0;
-  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => { const y = s.scroll(); nav.classList.toggle('solid', y > 80); nav.classList.toggle('hide', y > lastY && y > 400 && !links.classList.contains('open')); lastY = y; } });
-  const heroWords = $$('.hero h1 .line').flatMap(l => split(l));
-  gsap.timeline({ defaults: { ease: 'expo.out' } })
-    .to(heroWords, { y: 0, duration: 1.1, stagger: .09, delay: .15 })
+  if (performance.now() > 2500) $$('.hero [data-rise]').forEach(e => (e.style.opacity = 1));   /* slow connection: the headline has been read already, so do not replay it */
+  else gsap.timeline({ defaults: { ease: 'expo.out' } })
+    .to($$('.hero h1 .line').flatMap(l => split(l)), { y: 0, duration: 1.1, stagger: .09, delay: .15 })
     .to('.hero [data-rise]', { opacity: 1, y: 0, duration: .9, stagger: .12, startAt: { y: 16 } }, '-=.8');
   gsap.to('#canvas-container', { yPercent: 14, opacity: .25, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   $$('main h2').forEach(h => { const ws = split(h); h.classList.add('h2-split'); inView(h, () => gsap.to(ws, { y: 0, duration: .8, ease: 'expo.out', stagger: .05 })); });
@@ -42,20 +48,8 @@ function pageMotion() {
   setTimeout(() => $$('.h2-split .w > span').forEach(e => { if (!gsap.isTweening(e) && e.getBoundingClientRect().top < innerHeight) e.style.transform = 'none'; }), 5000);
 }
 
-/* ---------- three ways to work with us: the table is laid once, when it comes into view ---------- */
-function ways() {
-  if (!motion) return;
-  $$('.ways .scene').forEach(s => {
-    const k = s.viewBox.baseVal.width / 1320, covers = $$('.cover', s), page = $('.ask-page', s), you = $('.you', s), us = $('.us', s);
-    gsap.set(covers, { x: -120 * k, opacity: 0 }); gsap.set(page, { x: 120 * k, opacity: 0 });
-    gsap.set(you, { y: -26 * k }); gsap.set(us, { y: 26 * k });
-    inView(s, () => {
-      gsap.to(covers, { x: 0, opacity: 1, duration: .6, stagger: .09, ease: 'power3.out' });
-      gsap.to(page, { x: 0, opacity: 1, duration: .6, delay: .25, ease: 'power3.out' });
-      gsap.to([you, us], { y: 0, duration: .7, delay: .35, ease: 'power3.out' });
-    }, '0px 0px -25% 0px');
-  });
-}
+/* ---------- three ways to work with us: each arrangement opens out once, when it comes into view ---------- */
+function ways() { $$('.way').forEach(w => (motion ? inView(w, () => w.classList.add('in'), '0px 0px -18% 0px') : w.classList.add('in'))); }
 
 /* ---------- book stages: Barometer, India Horizon ----------
    The book never takes over the page. It turns only when the wheel is used with the pointer on the book
@@ -66,12 +60,12 @@ addEventListener('wheel', () => { lastPageWheel = performance.now(); }, { passiv
 function bookStage(section) {
   if (!window.GSUBook) return;
   const books = GSUBook.group(section.dataset.group); if (!books.length) return;
-  const host = $('.book', section), list = $('.editions', section), label = $('.book-hint b', section);
+  const host = $('.book', section), list = $('.editions', section);
   const prev = $('[data-prev]', section), next = $('[data-next]', section);
-  const s = { section, book: null, target: 0, cur: 0, pending: null, lastOwn: 0, snap: 0 };
+  const s = { section, book: null, target: 0, cur: 0, pending: null, lastOwn: 0, snap: 0, near: false };
   const buttons = () => { if (prev) { prev.disabled = s.target <= .001; next.disabled = s.target >= s.book.max - .001; } };
   s.buttons = buttons;
-  function mount(b) { s.book = GSUBook.mount(host, b); s.cur = 0; s.target = 0; s.pending = null; if (label) label.textContent = b.label; section.dataset.current = b.slug; buttons(); }
+  function mount(b) { s.book = GSUBook.mount(host, b); s.cur = 0; s.target = 0; s.pending = null; section.dataset.current = b.slug; buttons(); if (s.near) s.book.load(); }
   s.mount = mount;
   function choose(b, btn) {
     $$('button', list).forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
@@ -107,7 +101,7 @@ function bookStage(section) {
     s.book.load(); buttons();
     clearTimeout(s.snap); s.snap = setTimeout(() => { s.target = Math.round(s.target); buttons(); }, 200);   /* settle flat on a spread */
   }, { passive: false });
-  inView(section, () => s.book.load(), '900px 0px 900px 0px');
+  inView(section, () => { s.near = true; s.book.load(); }, '900px 0px 900px 0px');
   stages.push(s);
 }
 function stageLoop() {
@@ -156,14 +150,14 @@ const EXCLUDE = /syria/i;      /* the firm asked for these briefs not to be on t
 async function latest() {
   if (!location.protocol.startsWith('http')) return;
   const load = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json(); };
-  const file = href => decodeURIComponent(href).split('/').pop().normalize('NFC');
+  const file = href => { let h = href; try { h = decodeURIComponent(href); } catch { /* a plain % in the name */ } return h.split('/').pop().normalize('NFC'); };
   load('briefs.json').then(({ briefs }) => {
     const box = $('#briefs'), cards = $$('.brief', box), written = new Map(cards.map(c => [file(c.getAttribute('href')), c]));
-    const newest = briefs.filter(b => !EXCLUDE.test(b.title + ' ' + b.href)).slice(0, cards.length);
+    const newest = briefs.filter(b => b.title && b.href && !EXCLUDE.test([b.title, b.subtitle, b.description, b.href].join(' '))).slice(0, cards.length);
     if (newest.length < cards.length || newest.every((b, i) => file(b.href) === file(cards[i].getAttribute('href')))) return;
     box.replaceChildren(...newest.map(b => {
       const known = written.get(file(b.href)); if (known) return known;
-      const c = cards[0].cloneNode(true); c.href = encodeURI(b.href); c.style.opacity = 1; c.removeAttribute('data-anim');
+      const c = cards[0].cloneNode(true); c.href = encodeURI(b.href).replace(/#/g, '%23').replace(/\?/g, '%3F'); c.style.opacity = 1; c.removeAttribute('data-anim');
       const cat = b.category || ''; $('.cat', c).textContent = cat.charAt(0) + cat.slice(1).toLowerCase();
       $('h4', c).textContent = b.title; $('p', c).textContent = b.subtitle || b.description || '';
       const when = new Date(b.processed_date), date = isNaN(when) ? '' : ', ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -183,7 +177,13 @@ async function latest() {
 }
 
 /* ---------- clients ---------- */
-function marquee() { const track = $('#logoTrack'); if (!track) return; [...track.children].forEach(a => { const c = a.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; track.append(c); }); }
+/* six sets of logos, moved along by exactly one set, so the strip has no gap and no jump on any screen */
+function marquee() {
+  const track = $('#logoTrack'); if (!track || reduced) return;
+  const set = [...track.children];
+  for (let i = 0; i < 5; i++) set.forEach(a => { const c = a.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; track.append(c); });
+  track.classList.add('moving');
+}
 
 /* ---------- forms ----------
    Both go to the firm's mail worker. It answers only to geoecon.solutions and localhost:8000, so on any other
