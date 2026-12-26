@@ -92,7 +92,7 @@ function init() {
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.enableZoom = false; controls.enablePan = false; controls.rotateSpeed = 0.55;
-    controls.autoRotate = true;
+    controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     controls.autoRotateSpeed = 0.8;
 
     // Load Image and Create Globe
@@ -277,7 +277,16 @@ function onWindowResize() {
     else camera.position.set(15, 10, 45);
 }
 
+// Draw only while the globe is on screen
+let onScreen = true, drawing = false, ready = false;
+new IntersectionObserver(es => {
+    onScreen = es[es.length - 1].isIntersecting;
+    if (onScreen && ready && !drawing) animate();
+}).observe(container);
+
 function animate() {
+    ready = true; drawing = onScreen;
+    if (!onScreen) return;
     requestAnimationFrame(animate);
     const time = performance.now() * 0.001;
     
