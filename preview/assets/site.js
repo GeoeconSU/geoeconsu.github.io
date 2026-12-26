@@ -35,7 +35,8 @@ function pageMotion() {
   if (!motion) { showAll(); return; }
   gsap.registerPlugin(ScrollTrigger);
   if (window.Lenis) { lenis = new Lenis({ lerp: .09, smoothWheel: true }); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
-  if (performance.now() > 2500) $$('.hero [data-rise]').forEach(e => (e.style.opacity = 1));   /* slow connection: the headline has been read already, so do not replay it */
+  const seen = performance.getEntriesByName('first-contentful-paint')[0];
+  if (seen && performance.now() - seen.startTime > 600) $$('.hero [data-rise]').forEach(e => (e.style.opacity = 1));   /* slow connection: the headline has been read already, so do not replay it */
   else gsap.timeline({ defaults: { ease: 'expo.out' } })
     .to($$('.hero h1 .line').flatMap(l => split(l)), { y: 0, duration: 1.1, stagger: .09, delay: .15 })
     .to('.hero [data-rise]', { opacity: 1, y: 0, duration: .9, stagger: .12, startAt: { y: 16 } }, '-=.8');
@@ -66,7 +67,7 @@ function bookStage(section) {
   const s = { section, book: null, target: 0, cur: 0, pending: null, lastOwn: 0, snap: 0, from: 0, near: false };
   const buttons = () => { if (prev) { prev.disabled = s.target <= .001; next.disabled = s.target >= s.book.max - .001; } };
   s.buttons = buttons;
-  function mount(b) { s.book = GSUBook.mount(host, b); s.cur = 0; s.target = 0; s.pending = null; section.dataset.current = b.slug; buttons(); if (s.near) s.book.load(); }
+  function mount(b) { s.book = GSUBook.mount(host, b); s.cur = 0; s.target = 0; s.pending = null; section.dataset.current = b.slug; buttons(); if (s.near) s.book.load(3); }
   s.mount = mount;
   function choose(b, btn) {
     $$('button', list).forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
@@ -175,7 +176,7 @@ async function latest() {
     videos.filter(v => !EXCLUDE.test(v.title)).slice(0, cards.length).forEach((v, i) => {
       if (cards[i].href.includes(v.id)) return;
       cards[i].href = 'https://www.youtube.com/watch?v=' + v.id;
-      $('img', cards[i]).src = 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg';
+      $('img', cards[i]).src = 'https://i.ytimg.com/vi/' + v.id + '/hq720.jpg';
       $('.title', cards[i]).textContent = v.title.split(' | ')[0];
     });
   }).catch(() => {});
@@ -261,7 +262,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') return closeGate();
   if (e.key !== 'Tab') return;
   const f = $$('button,input,a', gate).filter(x => x.offsetParent), first = f[0], last = f[f.length - 1];
-  if (!gate.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+  if (!f.includes(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 

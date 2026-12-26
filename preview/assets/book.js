@@ -39,8 +39,8 @@
 
     /* pages load when the page asks for them (just before the section comes into view), decoded off the main thread */
     const loadImg = img => { if (img.src) return; img.src = img.dataset.src; if (img.decode) img.decode().catch(() => {}); };
-    let loadedAll = false;
-    function load() { if (loadedAll) return; loadedAll = true; imgs.forEach(loadImg); }
+    let loaded = 0;
+    function load(n = imgs.length) { while (loaded < Math.min(n, imgs.length)) loadImg(imgs[loaded++]); }
 
     let progress = -1;
     function setProgress(p) {
