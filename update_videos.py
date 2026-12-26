@@ -1,55 +1,59 @@
+"""Write the channel's latest videos to videos.json, from YouTube's public feed.
+
+The feed needs the channel ID, not the @handle. An earlier version looked the ID up by reading the
+channel page, and failed on every run once YouTube renamed the field it searched for. The ID never
+changes, so it is written down here.
+
+If the feed cannot be reached the script leaves videos.json as it is and exits normally with a warning,
+so a bad day at YouTube does not send a failure email.
+"""
+import json
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
-import json
-import re
 
-CHANNEL_HANDLE = "@GeoeconomicStrategyUnit"
+CHANNEL_ID = "UCWRTqq6-EvvaPQrSLl8cbZQ"  # youtube.com/@GeoeconomicStrategyUnit
 VIDEO_COUNT = 3
+FEED = f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"
+NS = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
 
 
-def get_channel_id(handle):
-    url = f"https://www.youtube.com/{handle}"
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
-    })
-    html = urllib.request.urlopen(req).read().decode("utf-8")
-    match = re.search(r'"channelId":"(UC[a-zA-Z0-9_-]+)"', html)
-    if match:
-        return match.group(1)
-    match = re.search(r'href="/channel/(UC[a-zA-Z0-9_-]+)"', html)
-    if match:
-        return match.group(1)
-    raise ValueError(f"Could not find channel ID for {handle}")
+def fetch(url, attempts=3):
+    for n in range(attempts):
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            return urllib.request.urlopen(request, timeout=20).read()
+        except OSError as error:
+            last = error
+            time.sleep(5 * (n + 1))
+    raise last
 
 
-def get_latest_videos(channel_id, count=VIDEO_COUNT):
-    rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
-    rss_content = urllib.request.urlopen(rss_url).read()
-
-    root = ET.fromstring(rss_content)
-    ns = {
-        "atom": "http://www.w3.org/2005/Atom",
-        "yt": "http://www.youtube.com/xml/schemas/2015",
-        "media": "http://search.yahoo.com/mrss/",
-    }
-
+def latest_videos():
     videos = []
-    for entry in root.findall("atom:entry", ns)[:count]:
-        video_id = entry.find("yt:videoId", ns).text
-        title = entry.find("atom:title", ns).text
-        published = entry.find("atom:published", ns).text
-        videos.append({"id": video_id, "title": title, "published": published})
-
-    return videos
+    for entry in ET.fromstring(fetch(FEED)).findall("atom:entry", NS):
+        title = entry.find("atom:title", NS).text
+        if "#" in title:  # short clips are tagged with hashtags
+            continue
+        videos.append({
+            "id": entry.find("yt:videoId", NS).text,
+            "title": title,
+            "published": entry.find("atom:published", NS).text,
+        })
+    return sorted(videos, key=lambda v: v["published"], reverse=True)[:VIDEO_COUNT]
 
 
 if __name__ == "__main__":
-    channel_id = get_channel_id(CHANNEL_HANDLE)
-    print(f"Channel ID: {channel_id}")
-    videos = get_latest_videos(channel_id)
-    print(f"Found {len(videos)} videos:")
+    try:
+        videos = latest_videos()
+    except (OSError, ET.ParseError) as error:
+        print(f"::warning::YouTube feed not available, videos.json left unchanged ({error})")
+        raise SystemExit(0)
+    if not videos:
+        print("::warning::The YouTube feed was empty, videos.json left unchanged")
+        raise SystemExit(0)
+    with open("videos.json", "w", encoding="utf-8") as f:
+        json.dump(videos, f, indent=2, ensure_ascii=False)
+        f.write("\n")
     for v in videos:
-        print(f"  - {v['title']} ({v['id']})")
-    with open("videos.json", "w") as f:
-        json.dump(videos, f, indent=2)
-    print("Updated videos.json")
+        print(v["published"][:10], v["id"], v["title"])
