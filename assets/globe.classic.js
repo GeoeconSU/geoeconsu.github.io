@@ -95,6 +95,19 @@ function init() {
     controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     controls.autoRotateSpeed = 0.8;
 
+    // Touch: a swipe up or down scrolls the page, a swipe sideways turns the globe. OrbitControls would take both.
+    renderer.domElement.style.touchAction = 'pan-y';
+    const up = new THREE.Vector3(0, 1, 0);
+    let touchX = 0;
+    container.addEventListener('touchstart', e => { e.stopPropagation(); touchX = e.touches[0].clientX; }, { capture: true, passive: true });
+    container.addEventListener('touchend', e => e.stopPropagation(), { capture: true, passive: true });
+    container.addEventListener('touchmove', e => {
+        e.stopPropagation();
+        const x = e.touches[0].clientX;
+        camera.position.sub(controls.target).applyAxisAngle(up, (touchX - x) * 0.006).add(controls.target);
+        touchX = x;
+    }, { capture: true, passive: true });
+
     // Load Image and Create Globe
     const imgLoader = new THREE.ImageLoader();
     imgLoader.setCrossOrigin('anonymous');
