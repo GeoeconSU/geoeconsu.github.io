@@ -39,8 +39,8 @@
     <h1><span class="line">Researching <em>risk</em>.</span><br><span class="line">Mapping <em>markets</em>.</span></h1>
     <p data-rise>We are a research and advisory firm. We score 162 countries and help executives understand geopolitical risk, find opportunities and decide where to invest.</p>
     <div class="hero-actions" data-rise>
-      <a class="button" href="#barometer">See the Risk Barometer</a>
-      <a class="button quiet" href="#rao">See country scores</a>
+      <a class="button" href="#barometer">View the Risk Barometer</a>
+      <a class="button quiet" href="rao.html">View RAO dashboard</a>
     </div>
   </div>
 </header>
@@ -136,7 +136,7 @@
       <p class="lead">Our quarterly report on where it is most practical to invest and operate in the near and medium term.</p>
       <div class="editions" role="group" aria-label="Editions"></div>
       <div class="stage-actions">
-        <button class="button" type="button" data-request>Request the full PDF</button>
+        <button class="button" type="button" data-request>Download the full PDF</button>
         <a class="link" href="docs/Decision-Grade Intelligence for a Fragmenting World Economy.pdf" target="_blank" rel="noopener">Read the white paper</a>
       </div>
     </div>
@@ -266,18 +266,19 @@
     <button class="gate-close" type="button" aria-label="Close">×</button>
     <div id="gateForm">
       <p class="gate-ey">Geoeconomic Risk Barometer, <span id="gateEdition"></span></p>
-      <h2 class="gate-ttl" id="gateTtl">Request the full PDF</h2>
-      <p class="gate-sub">Enter your name and work email, and we will email you the report.</p>
+      <h2 class="gate-ttl" id="gateTtl">Download the full PDF</h2>
+      <p class="gate-sub">Enter your name and work email to download the report. Your details go to our team.</p>
       <form novalidate>
         <label for="gateName">Full name</label><input class="gate-input" id="gateName" type="text" autocomplete="name" required>
         <label for="gateEmail">Work email</label><input class="gate-input" id="gateEmail" type="email" autocomplete="email" required>
-        <button class="gate-btn" id="gateSubmitBtn" type="submit">Send me the report</button>
+        <button class="gate-btn" id="gateSubmitBtn" type="submit">Download the report</button>
       </form>
       <p class="gate-err" id="gateError" hidden role="alert"></p>
     </div>
     <div id="gateSuccess" hidden role="status">
-      <h2 class="gate-ttl" id="gateDone" tabindex="-1"></h2>
-      <p class="gate-sub" id="gateDoneText"></p>
+      <h2 class="gate-ttl" id="gateDone" tabindex="-1">Your download has started</h2>
+      <p class="gate-sub">If it has not, use the button below.</p>
+      <a class="gate-btn gate-link" id="gateLink" href="docs/GRB%20Q3%202026.pdf" download>Download the PDF</a>
     </div>
   </div>
 </div>

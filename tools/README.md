@@ -11,8 +11,9 @@ python tools/build_book.py "docs/GRB Q4 2026.pdf" --slug grb-q4-2026 --group bar
 
 - `--group` decides which section shows the book: `barometer` or `india-horizon`.
 - `--order` sorts editions, highest first. The first one is marked "Latest" and opens by default.
-- `--gate` is the filename the report-request form sends. Add the same filename to `ALLOWED_PDFS` in
-  `gsu-gate/src/index.js` and redeploy the worker, or the request is refused.
+- `--gate` is the filename of the full PDF in `docs/`. Readers enter a name and email, then the file downloads.
+  Their details are emailed to the team by the worker's `/contact` route (subject "Contact Request", role
+  "Report download").
 - By default the first 11 pages are rendered (cover and five spreads). Change with `--pages`; keep it odd.
 
 India Horizon is currently built from the design team's artboard, because the PDF is not in the repo yet.

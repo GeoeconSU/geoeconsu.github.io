@@ -221,37 +221,37 @@ form.addEventListener('submit', async e => {
   finally { btn.disabled = false; }
 });
 
+/* readers download the PDF at once, and /contact emails their name and email to the team */
+const saveReader = (name, email, pdf) => post('/contact', { name, email, role: 'Report download', message: 'Downloaded from the homepage: ' + pdf });
 const gate = $('#gateOverlay'); let gatePdf = '', gateFrom = null;
 function openGate(pdf, from) {
   gatePdf = pdf; gateFrom = from; gate.hidden = false; document.body.style.overflow = 'hidden'; if (lenis) lenis.stop();
   $('#gateForm').hidden = false; $('#gateSuccess').hidden = true; $('#gateError').hidden = true;
   $('#gateEdition').textContent = pdf.replace(/^GRB |\.pdf$/g, ''); $('#gateName').focus();
+  const link = $('#gateLink'); link.href = new URL(encodeURIComponent(pdf), link.href).href; link.download = pdf;
 }
 function closeGate() { gate.hidden = true; document.body.style.overflow = ''; if (lenis) lenis.start(); if (gateFrom) gateFrom.focus({ preventScroll: true }); }
 $('#gateForm form').addEventListener('submit', async e => {
   e.preventDefault();
-  const name = $('#gateName').value.trim(), email = $('#gateEmail').value.trim(), btn = $('#gateSubmitBtn'), err = $('#gateError');
+  const pdf = gatePdf, name = $('#gateName').value.trim(), email = $('#gateEmail').value.trim(), btn = $('#gateSubmitBtn'), err = $('#gateError');
   const stop = (id, text) => { err.textContent = text; err.hidden = false; $(id).focus(); };
   if (name.length < 2) return stop('#gateName', 'Please enter your full name.');
   if (!VALID_EMAIL.test(email)) return stop('#gateEmail', 'Please enter a valid work email.');
-  btn.textContent = 'Sending…'; btn.disabled = true; err.hidden = true;
-  const done = (title, text) => { $('#gateDone').textContent = title; $('#gateDoneText').textContent = text; $('#gateForm').hidden = true; $('#gateSuccess').hidden = false; $('#gateDone').focus(); };
-  try {
-    try { await post('/send-report', { name, email, pdf: gatePdf }); done('Check your inbox', 'We have sent the report to ' + email + '.'); }
-    catch (ex) {
-      if (ex.status !== 400) throw ex;
-      /* the worker does not hand out this edition by itself yet: pass the request to the team instead */
-      await post('/contact', { name, email, role: 'Report request', message: 'Please send this report: ' + gatePdf }); done('We have your request', 'We will email the report to ' + email + '.');
-    }
-  } catch { err.textContent = 'The report was not sent. Please try again, or email us at ' + EMAIL + '.'; err.hidden = false; }
-  finally { btn.textContent = 'Send me the report'; btn.disabled = false; }
+  btn.textContent = 'One moment…'; btn.disabled = true; err.hidden = true;
+  /* the reader gets the file even if saving fails or takes more than 6 seconds */
+  try { await Promise.race([saveReader(name, email, pdf), new Promise(r => setTimeout(r, 6000))]); }
+  catch (ex) { console.warn('Reader details were not saved', ex); }
+  btn.textContent = 'Download the report'; btn.disabled = false;
+  if (gate.hidden || gatePdf !== pdf) return;
+  $('#gateForm').hidden = true; $('#gateSuccess').hidden = false; $('#gateDone').focus();
+  $('#gateLink').click();
 });
 $('.gate-close').addEventListener('click', closeGate);
 gate.addEventListener('click', e => { if (e.target === gate) closeGate(); });
 gate.addEventListener('keydown', e => {
   if (e.key === 'Escape') return closeGate();
   if (e.key !== 'Tab') return;
-  const f = $$('button,input', gate).filter(x => x.offsetParent), first = f[0], last = f[f.length - 1];
+  const f = $$('button,input,a', gate).filter(x => x.offsetParent), first = f[0], last = f[f.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 

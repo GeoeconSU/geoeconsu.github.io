@@ -379,4 +379,5 @@ main,.foot{position:relative;z-index:1}
 .gate-input:focus{border-color:var(--accent);outline:none}
 .gate-btn{display:block;width:100%;background:var(--accent);color:var(--accent-ink);min-height:3rem;font-weight:500;border-radius:var(--radius)}
 .gate-btn:hover{background:#d4b97e}
+.gate-link{display:grid;place-items:center;text-decoration:none}
 .gate-err{color:#e8a0a0;margin-top:.8rem}

@@ -89,6 +89,8 @@ def main():
     for book in books.values():
         for page in book["pages"]:
             want(page, "books.json")
+        if book.get("gate") and not exists("docs/" + book["gate"]):
+            problems.append(f"books.json: missing docs/{book['gate']}")
     mirror = open(os.path.join(ROOT, "assets/books/books.js"), encoding="utf-8").read()
     if json.loads(mirror[mirror.index("{"):mirror.rindex("}") + 1])["books"] != books:
         problems.append("assets/books/books.js does not match books.json: run tools/build_book.py again")

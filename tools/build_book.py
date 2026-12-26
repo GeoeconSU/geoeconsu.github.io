@@ -18,7 +18,7 @@ Options
   --group    which shelf it belongs to: "barometer", "india-horizon", ...
   --title    publication name            --label   edition name shown in the list ("Q3 2026")
   --order    sort key inside the group, highest first (use YYYYMM)
-  --gate     filename the report-request form sends (must be in the worker's allow-list)
+  --gate     filename of the full PDF in docs/, downloaded after the reader gives a name and email
   --href     direct link to the PDF, for publications that are not gated
   --pages    how many pages to render (use an odd number so the last spread is full)
   --width    pixel width of each page image (default 1100, sharp on 2x screens)
