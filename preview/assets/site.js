@@ -1,0 +1,270 @@
+/* GSU homepage behaviour. Everything on the page is readable without this file; it adds motion.
+   Needs (all optional): gsap + ScrollTrigger, Lenis, GSUBook (assets/book.js). */
+const GATE_WORKER = 'https://gsu-gate.guduruadip.workers.dev';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const motion = !!(window.gsap && window.ScrollTrigger) && !reduced;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* run fn once when el first comes into view; independent of pinned sections above it */
+function inView(el, fn, margin = '0px 0px -4% 0px') {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); fn(); } }), { rootMargin: margin });
+  io.observe(el);
+}
+
+/* ---------- navigation ---------- */
+const nav = $('#nav'), menuBtn = $('#menuBtn'), links = $('#navLinks');
+menuBtn.addEventListener('click', () => { const o = links.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', o); });
+links.addEventListener('click', e => { if (e.target.tagName === 'A') { links.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+let lenis = null;
+function goTo(target) { const el = typeof target === 'string' ? $(target) : target; if (!el) return; if (lenis) lenis.scrollTo(el, { offset: -70 }); else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return; const t = $(a.getAttribute('href')); if (t) { e.preventDefault(); goTo(t); } });
+
+/* ---------- page motion: smooth scroll, headline, reveals ---------- */
+function split(el) { el.innerHTML = el.innerHTML.split(/(\s+)/).map(p => (/^\s+$/.test(p) ? ' ' : `<span class="w"><span>${p}</span></span>`)).join(''); return $$('.w > span', el); }
+function showAll() { $$('[data-anim],[data-rise]').forEach(e => (e.style.opacity = 1)); $$('.w > span').forEach(e => (e.style.transform = 'none')); }
+function pageMotion() {
+  if (!motion) { showAll(); return; }
+  gsap.registerPlugin(ScrollTrigger);
+  if (window.Lenis) { lenis = new Lenis({ lerp: .09, smoothWheel: true }); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
+  let lastY = 0;
+  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => { const y = s.scroll(); nav.classList.toggle('solid', y > 80); nav.classList.toggle('hide', y > lastY && y > 400 && !links.classList.contains('open')); lastY = y; } });
+  const heroWords = $$('.hero h1 .line').flatMap(l => split(l));
+  gsap.timeline({ defaults: { ease: 'expo.out' } })
+    .to(heroWords, { y: 0, duration: 1.1, stagger: .09, delay: .15 })
+    .to('.hero [data-rise]', { opacity: 1, y: 0, duration: .9, stagger: .12, startAt: { y: 16 } }, '-=.8');
+  gsap.to('#canvas-container', { yPercent: 14, opacity: .25, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  $$('main h2').forEach(h => { const ws = split(h); h.classList.add('h2-split'); inView(h, () => gsap.to(ws, { y: 0, duration: .8, ease: 'expo.out', stagger: .05 })); });
+  $$('[data-anim]').forEach(el => inView(el, () => {
+    const kind = el.dataset.anim, d = parseFloat(el.dataset.delay || 0);
+    const from = kind === 'left' ? { x: -60, opacity: 0 } : kind === 'right' ? { x: 60, opacity: 0 } : kind === 'fade' ? { opacity: 0 } : { y: 48, opacity: 0 };
+    gsap.fromTo(el, from, { x: 0, y: 0, opacity: 1, duration: .85, delay: d * .7, ease: 'expo.out', clearProps: 'transform' });
+  }));
+  setTimeout(() => $$('.h2-split .w > span').forEach(e => { if (!gsap.isTweening(e) && e.getBoundingClientRect().top < innerHeight) e.style.transform = 'none'; }), 5000);
+}
+
+/* ---------- three ways to work with us: the table is laid once, when it comes into view ---------- */
+function ways() {
+  if (!motion) return;
+  $$('.ways .scene').forEach(s => {
+    const k = s.viewBox.baseVal.width / 1320, covers = $$('.cover', s), page = $('.ask-page', s), you = $('.you', s), us = $('.us', s);
+    gsap.set(covers, { x: -120 * k, opacity: 0 }); gsap.set(page, { x: 120 * k, opacity: 0 });
+    gsap.set(you, { y: -26 * k }); gsap.set(us, { y: 26 * k });
+    inView(s, () => {
+      gsap.to(covers, { x: 0, opacity: 1, duration: .6, stagger: .09, ease: 'power3.out' });
+      gsap.to(page, { x: 0, opacity: 1, duration: .6, delay: .25, ease: 'power3.out' });
+      gsap.to([you, us], { y: 0, duration: .7, delay: .35, ease: 'power3.out' });
+    }, '0px 0px -25% 0px');
+  });
+}
+
+/* ---------- book stages: Barometer, India Horizon ----------
+   The book never takes over the page. It turns only when the wheel is used with the pointer on the book
+   itself; anywhere else the page scrolls past it. Clicks, the arrow buttons and the arrow keys also turn it. */
+const stages = [];
+let lastPageWheel = 0;
+addEventListener('wheel', () => { lastPageWheel = performance.now(); }, { passive: true });   /* only wheels the book did not take reach here */
+function bookStage(section) {
+  if (!window.GSUBook) return;
+  const books = GSUBook.group(section.dataset.group); if (!books.length) return;
+  const host = $('.book', section), list = $('.editions', section), label = $('.book-hint b', section);
+  const prev = $('[data-prev]', section), next = $('[data-next]', section);
+  const s = { section, book: null, target: 0, cur: 0, pending: null, lastOwn: 0, snap: 0 };
+  const buttons = () => { if (prev) { prev.disabled = s.target <= .001; next.disabled = s.target >= s.book.max - .001; } };
+  s.buttons = buttons;
+  function mount(b) { s.book = GSUBook.mount(host, b); s.cur = 0; s.target = 0; s.pending = null; if (label) label.textContent = b.label; section.dataset.current = b.slug; buttons(); }
+  s.mount = mount;
+  function choose(b, btn) {
+    $$('button', list).forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    /* a new edition always starts from its cover: close whatever is open first, then swap */
+    if (!s.book || s.cur < .02 || reduced) mount(b); else { s.pending = b; s.target = 0; }
+  }
+  let first = null;
+  books.forEach((b, i) => {
+    const btn = document.createElement('button'); btn.type = 'button';
+    btn.innerHTML = '<span>' + b.label + '</span>' + (i === 0 ? '<small>Latest</small>' : '');
+    btn.addEventListener('click', () => { if ((s.pending || s.book.book) !== b) choose(b, btn); });
+    list.append(btn); if (!i) first = btn;
+  });
+  choose(books[0], first);
+  $$('[data-request]', section).forEach(btn => btn.addEventListener('click', () => {
+    const b = s.pending || s.book.book;
+    if (b.gate) openGate(b.gate, btn); else if (b.href) window.open(b.href, '_blank', 'noopener'); else { subject = b.title; pickKind('subscribe'); goTo('#contact'); }
+  }));
+  const step = d => { if (s.pending) return; s.target = clamp(Math.round(s.target) + d, 0, s.book.max); s.book.load(); buttons(); };
+  if (prev) { prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); }
+  host.addEventListener('click', e => { const r = host.getBoundingClientRect(); step(s.target < .5 || e.clientX > r.left + r.width / 2 ? 1 : -1); });
+  host.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
+  host.addEventListener('wheel', e => {
+    if (s.pending) return;
+    const now = performance.now(), dir = Math.sign(e.deltaY);
+    if (!dir) return;
+    if (now - lastPageWheel < 260 && now - s.lastOwn > 260) return;                        /* the page is mid-scroll and just passing under the pointer */
+    if ((dir > 0 && s.target >= s.book.max - .001) || (dir < 0 && s.target <= .001)) return; /* nothing left to turn: give the wheel back to the page */
+    e.preventDefault(); e.stopPropagation();
+    s.lastOwn = now;
+    const px = e.deltaMode === 1 ? e.deltaY * 34 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+    s.target = clamp(s.target + px / 300, 0, s.book.max);
+    s.book.load(); buttons();
+    clearTimeout(s.snap); s.snap = setTimeout(() => { s.target = Math.round(s.target); buttons(); }, 200);   /* settle flat on a spread */
+  }, { passive: false });
+  inView(section, () => s.book.load(), '900px 0px 900px 0px');
+  stages.push(s);
+}
+function stageLoop() {
+  for (const s of stages) {
+    if (!s.book) continue;
+    const d = s.target - s.cur;
+    if (Math.abs(d) > .0004) { s.cur = reduced ? s.target : s.cur + d * (s.pending ? .22 : .14); s.book.setProgress(s.cur); }
+    if (s.pending && s.cur < .02) s.mount(s.pending);
+  }
+  requestAnimationFrame(stageLoop);
+}
+
+/* ---------- four pillars: the radar chart ---------- */
+function pillars() {
+  const root = $('#pillars'); if (!root) return;
+  const rows = $$('.pillar', root), parts = $$('.radar [data-i]', root), out = $('.pillar-inputs', root);
+  const shape = $('.radar .shape', root), peer = $('.radar .peer', root), dots = $$('.radar .dot', root);
+  const setActive = i => {
+    rows.forEach((r, k) => { r.classList.toggle('on', k === i); r.setAttribute('aria-pressed', k === i); });
+    parts.forEach(p => p.classList.toggle('on', +p.dataset.i === i));
+    out.innerHTML = '<b></b> '; out.firstChild.textContent = rows[i].dataset.lead; out.append(rows[i].dataset.inputs);
+  };
+  rows.forEach((r, i) => { r.addEventListener('mouseenter', () => setActive(i)); r.addEventListener('focus', () => setActive(i)); r.addEventListener('click', () => setActive(i)); });
+  parts.forEach(p => { p.addEventListener('mouseenter', () => setActive(+p.dataset.i)); p.addEventListener('click', () => setActive(+p.dataset.i)); });
+  setActive(0);
+  if (!motion) return;
+  /* the shapes grow out from the centre when the chart comes into view */
+  const read = el => el.getAttribute('points').split(' ').map(p => p.split(',').map(Number));
+  const a = read(shape), b = read(peer), grow = [0, 0, 0, 0], peers = { t: 0 };
+  const draw = () => {
+    shape.setAttribute('points', a.map((p, i) => (p[0] * grow[i]).toFixed(1) + ',' + (p[1] * grow[i]).toFixed(1)).join(' '));
+    dots.forEach((d, i) => { d.setAttribute('cx', (a[i][0] * grow[i]).toFixed(1)); d.setAttribute('cy', (a[i][1] * grow[i]).toFixed(1)); });
+    peer.setAttribute('points', b.map(p => (p[0] * peers.t).toFixed(1) + ',' + (p[1] * peers.t).toFixed(1)).join(' '));
+  };
+  draw();
+  inView($('.radar', root), () => {
+    gsap.to(peers, { t: 1, duration: .9, ease: 'expo.out', onUpdate: draw });
+    grow.forEach((_, i) => { const o = { t: 0 }; gsap.to(o, { t: 1, duration: 1.1, delay: .15 + i * .1, ease: 'expo.out', onUpdate: () => { grow[i] = o.t; draw(); } }); });
+  }, '0px 0px -18% 0px');
+}
+
+/* ---------- latest insights ----------
+   The page ships with the newest items written in. When it is served over HTTP this checks briefs.json and
+   videos.json, which the repository's own jobs keep current, and shows anything newer. */
+const EXCLUDE = /syria/i;      /* the firm asked for these briefs not to be on the homepage */
+async function latest() {
+  if (!location.protocol.startsWith('http')) return;
+  const load = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json(); };
+  const file = href => decodeURIComponent(href).split('/').pop().normalize('NFC');
+  load('briefs.json').then(({ briefs }) => {
+    const box = $('#briefs'), cards = $$('.brief', box), written = new Map(cards.map(c => [file(c.getAttribute('href')), c]));
+    const newest = briefs.filter(b => !EXCLUDE.test(b.title + ' ' + b.href)).slice(0, cards.length);
+    if (newest.length < cards.length || newest.every((b, i) => file(b.href) === file(cards[i].getAttribute('href')))) return;
+    box.replaceChildren(...newest.map(b => {
+      const known = written.get(file(b.href)); if (known) return known;
+      const c = cards[0].cloneNode(true); c.href = encodeURI(b.href); c.style.opacity = 1; c.removeAttribute('data-anim');
+      const cat = b.category || ''; $('.cat', c).textContent = cat.charAt(0) + cat.slice(1).toLowerCase();
+      $('h4', c).textContent = b.title; $('p', c).textContent = b.subtitle || b.description || '';
+      const when = new Date(b.processed_date), date = isNaN(when) ? '' : ', ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      $('.by', c).textContent = b.author ? 'By ' + b.author + date : date.slice(2);
+      return c;
+    }));
+  }).catch(() => {});
+  load('videos.json').then(videos => {
+    const cards = $$('#videos .video');
+    videos.filter(v => !EXCLUDE.test(v.title)).slice(0, cards.length).forEach((v, i) => {
+      if (cards[i].href.includes(v.id)) return;
+      cards[i].href = 'https://www.youtube.com/watch?v=' + v.id;
+      $('img', cards[i]).src = 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg';
+      $('.title', cards[i]).textContent = v.title.split(' | ')[0];
+    });
+  }).catch(() => {});
+}
+
+/* ---------- clients ---------- */
+function marquee() { const track = $('#logoTrack'); if (!track) return; [...track.children].forEach(a => { const c = a.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; track.append(c); }); }
+
+/* ---------- forms ----------
+   Both go to the firm's mail worker. It answers only to geoecon.solutions and localhost:8000, so on any other
+   address the forms show their "not sent" message. */
+const EMAIL = 'research@geoecon.solutions', VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+async function post(path, body) {
+  const res = await fetch(GATE_WORKER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: res.status });
+}
+
+const form = $('#contactForm'), segs = $$('.seg button', form), statusEl = $('#cStatus'), msgWrap = $('#msgWrap');
+let kind = 'advisory', subject = '';
+function pickKind(k) {
+  kind = k; segs.forEach(b => { const on = b.dataset.kind === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  msgWrap.hidden = k === 'subscribe'; statusEl.textContent = '';
+}
+segs.forEach((b, i) => {
+  b.addEventListener('click', () => { subject = ''; pickKind(b.dataset.kind); });
+  b.addEventListener('keydown', e => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const n = segs[(i + 1) % segs.length]; n.click(); n.focus(); });
+});
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])), sub = kind === 'subscribe';
+  const stop = (id, text) => { statusEl.textContent = text; $(id).focus(); };
+  if (d.name.length < 2) return stop('#cName', 'Please enter your full name.');
+  if (!VALID_EMAIL.test(d.email)) return stop('#cEmail', 'Please enter a valid work email.');
+  if (!sub && d.message.length < 10) return stop('#cMsg', 'Please tell us what you need help with.');
+  const btn = $('#cSubmit'); btn.disabled = true; statusEl.textContent = 'Sending…';
+  try {
+    await post('/contact', { ...d, role: sub ? 'Subscription request' : 'Advice request', message: sub ? 'Subscription request from the website' + (subject ? ': ' + subject : '') + '.' : d.message });
+    statusEl.textContent = sub ? 'Thank you. We have your request and will reply by email.' : 'Thank you. We have your message and will reply by email.';
+    form.reset();
+  } catch { statusEl.textContent = (sub ? 'Your request was not sent.' : 'Your message was not sent.') + ' Please email us at ' + EMAIL + '.'; }
+  finally { btn.disabled = false; }
+});
+
+const gate = $('#gateOverlay'); let gatePdf = '', gateFrom = null;
+function openGate(pdf, from) {
+  gatePdf = pdf; gateFrom = from; gate.hidden = false; document.body.style.overflow = 'hidden'; if (lenis) lenis.stop();
+  $('#gateForm').hidden = false; $('#gateSuccess').hidden = true; $('#gateError').hidden = true;
+  $('#gateEdition').textContent = pdf.replace(/^GRB |\.pdf$/g, ''); $('#gateName').focus();
+}
+function closeGate() { gate.hidden = true; document.body.style.overflow = ''; if (lenis) lenis.start(); if (gateFrom) gateFrom.focus({ preventScroll: true }); }
+$('#gateForm form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#gateName').value.trim(), email = $('#gateEmail').value.trim(), btn = $('#gateSubmitBtn'), err = $('#gateError');
+  const stop = (id, text) => { err.textContent = text; err.hidden = false; $(id).focus(); };
+  if (name.length < 2) return stop('#gateName', 'Please enter your full name.');
+  if (!VALID_EMAIL.test(email)) return stop('#gateEmail', 'Please enter a valid work email.');
+  btn.textContent = 'Sending…'; btn.disabled = true; err.hidden = true;
+  const done = (title, text) => { $('#gateDone').textContent = title; $('#gateDoneText').textContent = text; $('#gateForm').hidden = true; $('#gateSuccess').hidden = false; $('#gateDone').focus(); };
+  try {
+    try { await post('/send-report', { name, email, pdf: gatePdf }); done('Check your inbox', 'We have sent the report to ' + email + '.'); }
+    catch (ex) {
+      if (ex.status !== 400) throw ex;
+      /* the worker does not hand out this edition by itself yet: pass the request to the team instead */
+      await post('/contact', { name, email, role: 'Report request', message: 'Please send this report: ' + gatePdf }); done('We have your request', 'We will email the report to ' + email + '.');
+    }
+  } catch { err.textContent = 'The report was not sent. Please try again, or email us at ' + EMAIL + '.'; err.hidden = false; }
+  finally { btn.textContent = 'Send me the report'; btn.disabled = false; }
+});
+$('.gate-close').addEventListener('click', closeGate);
+gate.addEventListener('click', e => { if (e.target === gate) closeGate(); });
+gate.addEventListener('keydown', e => {
+  if (e.key === 'Escape') return closeGate();
+  if (e.key !== 'Tab') return;
+  const f = $$('button,input', gate).filter(x => x.offsetParent), first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+/* ---------- start ---------- */
+pageMotion();
+ways();
+pillars();
+$$('.bookstage').forEach(bookStage);
+requestAnimationFrame(stageLoop);
+marquee();
+latest();
+pickKind('advisory');
+if (motion) {
+  if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh());
+  addEventListener('load', () => setTimeout(() => ScrollTrigger.refresh(), 300));
+}
