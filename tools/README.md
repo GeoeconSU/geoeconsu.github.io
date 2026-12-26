@@ -54,14 +54,16 @@ python tools/build_site.py
 ```
 
 It copies the homepage and only the files it uses into `_site/`, and stops with a list if an image, page or
-link is missing. `.github/workflows/preview.yml` runs the same command on every push to `homepage-2027`.
+link is missing.
 
-In the company repository the workflow only checks. It does not publish there, because GitHub Pages in that
-repository serves geoecon.solutions and would replace the live site. To host a preview, push the branch to
-another repository and set Settings, Pages, Source to "GitHub Actions".
+`.github/workflows/preview.yml` runs the same command on every push to `homepage-2027` and publishes the result
+at https://geoecon.solutions/preview/. It does that by updating the `preview/` folder on `main`, and changes
+nothing else there. Do not edit `preview/` by hand: the next push overwrites it.
 
-The forms work only on geoecon.solutions and http://localhost:8000. On a preview address they show the
-"not sent" message, because the mail worker accepts no other address.
+To put the page live, merge `homepage-2027` into `main`, then delete `preview/` and `preview.yml`.
+
+The forms work only on geoecon.solutions (the preview included) and http://localhost:8000, because the mail
+worker accepts no other address.
 
 ## Add or replace a team photo
 

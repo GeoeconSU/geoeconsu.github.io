@@ -10,7 +10,7 @@ link cannot reach a visitor.
 
 The preview is a copy, not the site itself:
   - links to other pages (rao.html, ...) and to PDFs go to the live site, https://geoecon.solutions
-  - search engines are told not to index it, and the CNAME file is left out, so it never claims the domain
+  - search engines are told not to index it, and the CNAME file is left out
 """
 import argparse, html, json, os, re, shutil, sys
 from urllib.parse import quote, unquote
@@ -118,8 +118,6 @@ def main():
     for b in data["briefs"]:
         b["href"] = LIVE + b["href"]
     json.dump(data, open(briefs, "w", encoding="utf-8"), ensure_ascii=False)
-    open(os.path.join(OUT, "robots.txt"), "w", newline="\n").write("User-agent: *\nDisallow: /\n")
-    open(os.path.join(OUT, ".nojekyll"), "w").close()
     print("wrote", os.path.relpath(OUT, ROOT))
 
 
