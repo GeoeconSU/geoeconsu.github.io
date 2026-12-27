@@ -53,13 +53,9 @@ main,.foot{position:relative;z-index:1}
 /* ambient background (assets/ambient.js) */
 #ambient{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 
-/* pointer: a plain white arrow and hand (assets/cursors), text fields keep the text cursor */
-@media (pointer:fine){
-  html{cursor:url(cursors/arrow.svg) 3 3,auto}
-  a,button,label[for],.radar [data-i]{cursor:url(cursors/hand.svg) 12 2,pointer}
-  input,textarea{cursor:text}
-  button:disabled{cursor:url(cursors/arrow.svg) 3 3,default}
-}
+/* the visitor's own system cursor; a hand on anything that can be clicked */
+label[for],.radar [data-i]{cursor:pointer}
+button:disabled{cursor:default}
 .skip{position:absolute;left:var(--margin);top:-4rem;z-index:300;background:var(--accent);color:var(--accent-ink);padding:.6rem 1rem;border-radius:var(--radius);text-decoration:none}
 .skip:focus{top:.6rem}
 

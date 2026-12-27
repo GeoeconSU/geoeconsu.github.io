@@ -115,7 +115,7 @@
   function start() { if (!raf && !reduced) { tPrev = 0; raf = requestAnimationFrame(tick); } }
   function stop() { cancelAnimationFrame(raf); raf = 0; }
 
-  /* ---- pointer position only: the pointer itself is a plain CSS cursor (assets/cursors) ---- */
+  /* ---- pointer position only ---- */
   function onMove(e) {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     ptr.x = e.clientX; ptr.y = e.clientY; ptr.last = performance.now();
