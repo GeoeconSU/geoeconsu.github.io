@@ -284,6 +284,7 @@ function createLines() {
 
 // --- LOOP ---
 
+let wide = window.innerWidth > 900;
 function onWindowResize() {
     const width = container.offsetWidth;
     const height = container.offsetHeight;
@@ -291,9 +292,10 @@ function onWindowResize() {
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
     
-    // Re-center and adjust zoom on mobile
-    if(window.innerWidth < 900) camera.position.set(0, 0, 50);
-    else camera.position.set(15, 10, 45);
+    // Re-center only when the layout changes between phone and desktop, so the globe never jumps back while turning
+    if ((window.innerWidth > 900) === wide) return;
+    wide = !wide;
+    if (wide) camera.position.set(15, 10, 45); else camera.position.set(0, 0, 50);
 }
 
 // Draw only while the globe is on screen

@@ -5,7 +5,7 @@
     { "region": "North America", "name": "Country Risk Solutions", "url": "https://www.countryrisksolutions.com/", "logo": "logos/country-risk-solutions.webp", "width": 270 },
     { "region": "North America", "name": "Multilateral Accountability Associates", "url": "https://www.multilateralaccountability.ai/", "logo": "logos/multilateral-accountability-associates.webp", "width": 280 },
     { "region": "Africa", "name": "EABIAC", "logo": "logos/eabiac-light.webp", "width": 172 },
-    { "region": "Europe", "name": "KGCP", "url": "https://kgcp.co.uk/", "logo": "logos/kgcp.webp", "width": 250 },
+    { "region": "Europe", "name": "KGCP", "url": "https://kgcp.co.uk/", "logo": "logos/kgcp.webp", "width": 210 },
     { "region": "Latin America", "name": "IndiAndes", "url": "https://indiandes.com/en", "logo": "logos/indiandes.webp", "width": 240 }
   ],
   "clients": [
