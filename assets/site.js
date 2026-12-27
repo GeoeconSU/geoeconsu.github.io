@@ -86,6 +86,7 @@ function bookStage(section) {
     const b = s.pending || s.book.book;
     if (b.gate) openGate(b.gate, btn); else if (b.href) window.open(b.href, '_blank', 'noopener'); else {
       const m = $('#cMsg'); if (!m.value.trim()) m.value = 'I would like to know more about ' + b.title + ', ' + b.label + '.';
+      clearError();
       goTo('#contact'); $('#cName').focus({ preventScroll: true });
     }
   }));
@@ -190,7 +191,7 @@ async function latest() {
    partners.json is the list to edit. The page ships with a copy written in, so it reads without scripts and
    does not jump; if the file says something different, the page shows the file.
    Each entry: name, text and logo, and if wanted url, width (of the logo, in pixels) and dark (a navy tile).
-   Partners also have a region. Partners of one region share a heading, in the order they first appear. */
+   Partners also have a region. Partners of one region share a heading, in the order they first appear. An empty list is ignored. */
 const add = (parent, tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; parent.append(x); return x; };
 function orgTile(list, o, heading) {
   const li = add(list, 'li', 'partner'), link = /^https?:/.test(o.url || '');
