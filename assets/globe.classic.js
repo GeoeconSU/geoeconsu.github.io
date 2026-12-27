@@ -188,8 +188,8 @@ function createGlobeFromData(imageData, imgWidth, imgHeight) {
     const oceanMaterial = new THREE.ShaderMaterial({
         uniforms: { u_time: { value: 0 }, uSize: { value: Math.min(window.devicePixelRatio, 2) * 1.4 } },
         vertexShader: vertex,
-        fragmentShader: fragment.replace('vec3 colorGold = vec3(0.796, 0.658, 0.305);', 'vec3 colorGold = vec3(0.45, 0.52, 0.82);')
-                                .replace('vec3 colorWhite = vec3(0.8, 0.85, 0.9);', 'vec3 colorWhite = vec3(0.40, 0.47, 0.76);'), 
+        fragmentShader: fragment.replace('vec3 colorGold = vec3(0.796, 0.658, 0.305);', 'vec3 colorGold = vec3(0.44, 0.40, 0.86);')
+                                .replace('vec3 colorWhite = vec3(0.8, 0.85, 0.9);', 'vec3 colorWhite = vec3(0.38, 0.34, 0.80);'), 
         transparent: true,
         blending: THREE.NormalBlending,   // adding light to a blue page would turn the gold white
         depthWrite: false
@@ -200,7 +200,7 @@ function createGlobeFromData(imageData, imgWidth, imgHeight) {
     materials.push(oceanMaterial);
 
     const innerGeo = new THREE.SphereGeometry(dotSphereRadius - 0.5, 32, 32);
-    const innerMat = new THREE.MeshBasicMaterial({ color: 0x2c3679 });
+    const innerMat = new THREE.MeshBasicMaterial({ color: 0x180469 });
     scene.add(new THREE.Mesh(innerGeo, innerMat));
 }
 
