@@ -4,7 +4,7 @@
    The choice is kept in this browser; to make it permanent, copy the values into :root in assets/site.css. */
 (() => {
   if (!['', 'localhost', '127.0.0.1'].includes(location.hostname) && !location.pathname.startsWith('/preview/')) return;
-  const KEY = 'gsu-page-colour', root = document.documentElement, BLACK = [0, 0, 0];
+  const KEY = 'gsu-colour-tried', root = document.documentElement, BLACK = [0, 0, 0];
   const limit = (v, a, b) => Math.min(b, Math.max(a, v));
 
   /* ---------- colour sums ---------- */
@@ -26,14 +26,14 @@
   const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 
   function shades(c) {
-    const [h, s] = toHsv(c), tint = toRgb([h, Math.min(s, .32), .97]), gold = parse(getComputedStyle(root).getPropertyValue('--accent')) || [221, 197, 148];
+    const [h, s, v] = toHsv(c), tint = toRgb([h, Math.min(s, .32), .97]), gold = parse(getComputedStyle(root).getPropertyValue('--accent')) || [227, 186, 107];
     let ink = c;
     for (let i = 0; i < 40 && contrast(ink, gold) < 7; i++) ink = mix(ink, BLACK, .1);
     return {
       '--bg': hex(c), '--accent-ink': hex(ink), '--solid': hex(mix(c, tint, .12)), '--panel': hex(mix(c, BLACK, .22)),
-      '--deep': hex(mix(c, BLACK, .14)), '--lift': hex(mix(c, tint, .2)), '--dark': hex(mix(c, BLACK, .35)),
-      '--globe': hex(mix(c, BLACK, .08)), '--dots': hex(toRgb([h, Math.min(s, .55), .86])),
-      '--glow': rgba(mix(c, tint, .4), .28), '--halo': rgba(mix(c, tint, .75), .3),
+      '--deep': hex(toRgb([h, Math.min(1, s * 1.16), v * .82])), '--lift': hex(mix(c, tint, .2)), '--dark': hex(mix(c, BLACK, .35)),
+      '--globe': hex(toRgb([h, Math.min(1, s * 1.1), v * .9])), '--dots': hex(toRgb([h, Math.min(s, .55), .86])),
+      '--glow': rgba(toRgb([h, Math.min(1, s * 1.25), .7]), .24), '--halo': rgba(mix(c, tint, .75), .3),
       '--bar': rgba(mix(c, BLACK, .1), .86), '--scrim': rgba(mix(c, BLACK, .55), .84)
     };
   }
@@ -91,7 +91,7 @@
     if (document.activeElement !== code) code.value = hex(c);
     note.hidden = contrast(c, [214, 210, 200]) >= 5;
     dispatchEvent(new Event('gsu-colour'));
-    try { custom ? localStorage.setItem(KEY, hex(c)) : localStorage.removeItem(KEY); } catch { /* storage is off */ }
+    try { custom ? localStorage.setItem(KEY, hex(start) + ' ' + hex(c)) : localStorage.removeItem(KEY); } catch { /* storage is off */ }
   }
   const change = next => { hsv = next; custom = true; if (!queued) { queued = true; requestAnimationFrame(paint); } };
   /* greys have no hue of their own, so keep the one already chosen */
@@ -128,7 +128,8 @@
   else $('.cp-screen').hidden = true;
 
   let saved = null;
-  try { saved = parse(localStorage.getItem(KEY) || ''); } catch { /* storage is off */ }
+  /* a colour tried earlier is forgotten once the page's own colour has changed */
+  try { const [from, tried] = (localStorage.getItem(KEY) || '').split(' '); if (from === hex(start)) saved = parse(tried); localStorage.removeItem('gsu-page-colour'); } catch { /* storage is off */ }
   if (saved) { hsv = toHsv(saved); custom = true; }
   paint();
 })();

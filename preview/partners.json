@@ -1,0 +1,17 @@
+{
+  "partners": [
+    { "region": "India", "name": "Informa Markets", "text": "Trade exhibitions that bring buyers and sellers together in over a dozen industries.", "url": "https://www.informamarkets.com/", "logo": "logos/informa-markets.webp", "width": 124 },
+    { "region": "India", "name": "O.P. Jindal Global University", "text": "Private university teaching law, business, economics and international relations.", "url": "https://jgu.edu.in/", "logo": "logos/jgu-logo.png", "width": 230, "dark": true },
+    { "region": "North America", "name": "Country Risk Solutions", "text": "Investment due diligence, country risk analysis and help buying political risk insurance.", "url": "https://www.countryrisksolutions.com/", "logo": "logos/country-risk-solutions.webp", "width": 270 },
+    { "region": "North America", "name": "Multilateral Accountability Associates", "text": "Standards and tools that measure what multilateral institutions achieve.", "url": "https://www.multilateralaccountability.ai/", "logo": "logos/multilateral-accountability-associates.webp", "width": 280 },
+    { "region": "Africa", "name": "EABIAC", "text": "East Africa Business and Investments Advisory Council.", "logo": "logos/eabiac.webp", "width": 160, "dark": true },
+    { "region": "Europe", "name": "KGCP", "text": "London firm that advises companies, investors and family offices on cross-border decisions.", "url": "https://kgcp.co.uk/", "logo": "logos/kgcp.webp", "width": 250 },
+    { "region": "Latin America", "name": "IndiAndes", "text": "Commercial and legal help for companies trading between India and Chile.", "url": "https://indiandes.com/en", "logo": "logos/indiandes.webp", "width": 240 }
+  ],
+  "clients": [
+    { "name": "KSR Marine Services", "text": "Marine logistics and engineering.", "url": "https://ksrmarine.com/", "logo": "logos/ksr-logo.svg", "width": 170 },
+    { "name": "Compounding Advantage India", "text": "Mutual fund distribution and investment advice.", "url": "https://tcaglobal.in/", "logo": "logos/tca-logo.webp", "width": 230 },
+    { "name": "Altmin", "text": "Materials for lithium-ion batteries.", "url": "https://www.altmin.in/", "logo": "logos/altmin.avif", "width": 160 },
+    { "name": "GTTCI", "text": "Trade chamber connecting India with other countries.", "url": "https://gttcindia.com/", "logo": "logos/gttci-logo.webp", "width": 210 }
+  ]
+}
