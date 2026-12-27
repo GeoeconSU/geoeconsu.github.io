@@ -190,7 +190,7 @@ async function latest() {
 /* ---------- partners and clients ----------
    partners.json is the list to edit. The page ships with a copy written in, so it reads without scripts and
    does not jump; if the file says something different, the page shows the file.
-   Each entry: name and logo, and if wanted url and width (of the logo, in pixels). Logos sit on a light sheet.
+   Each entry: name and logo, and if wanted url and width (of the logo, in pixels). Logos sit on light tiles.
    The name is read out by screen readers and shown if the logo cannot load.
    Partners also have a region. Partners of one region share a heading, in the order they first appear. An empty list is ignored. */
 const add = (parent, tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; parent.append(x); return x; };
@@ -200,11 +200,12 @@ function orgTile(list, o) {
   if (link) { box.href = o.url; box.target = '_blank'; box.rel = 'noopener'; }
   img.loading = 'lazy'; img.alt = o.name; img.style.setProperty('--w', (o.width || 200) + 'px'); img.src = o.logo;
 }
-/* the sheet opens from left to right, then the logos come in one after another */
-function sheets() {
-  $$('.sheet').forEach(sheet => {
-    const show = () => { $$('.partner', sheet).forEach((li, i) => li.style.setProperty('--i', i)); sheet.classList.add('in'); };
-    if (motion) inView(sheet, show, '0px 0px -22% 0px'); else show();
+/* the tiles rise one after another when they come into view */
+function cards() {
+  $$('.cards').forEach(box => {
+    const show = () => { [...box.children].forEach((el, i) => el.style.setProperty('--k', i)); box.classList.add('in'); };
+    if (motion) inView(box, show, '0px 0px -18% 0px'); else show();
+    box.addEventListener('click', e => { const a = e.target.closest('a'); if (a && e.detail) a.blur(); });   /* no outline left behind after a mouse click; the keyboard keeps its own */
   });
 }
 async function orgs() {
@@ -217,7 +218,9 @@ async function orgs() {
     regions.replaceChildren();
     for (const name of new Set(partners.map(o => o.region))) {
       const own = partners.filter(o => o.region === name), box = add(regions, 'div', 'region');
-      box.dataset.n = Math.min(own.length, 3); add(box, 'h3', '', name);
+      box.dataset.n = Math.min(own.length, 3);
+      const top = add(box, 'div', 'region-top'), map = add(top, 'img'); add(top, 'h3', '', name);
+      map.alt = ''; map.onerror = () => map.remove(); map.src = `assets/maps/${name.toLowerCase().replace(/ /g, '-')}.svg`;   /* tools/build_region_maps.py */
       const list = add(box, 'ul', 'tiles'); own.forEach(o => orgTile(list, o));
     }
   }
@@ -293,7 +296,7 @@ document.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 pageMotion();
 ways();
-sheets();
+cards();
 pillars();
 $$('.bookstage').forEach(bookStage);
 requestAnimationFrame(stageLoop);
