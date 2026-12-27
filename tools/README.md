@@ -38,7 +38,6 @@ Needs Python 3 with `pip install pymupdf pillow`.
 | `assets/globe.classic.js`, `assets/land-mask.js` | hero globe and its continent mask |
 | `assets/books/` | generated page images and manifest |
 | `assets/covers/` | small report covers on the table in "Three ways to work with us" |
-| `assets/cursors/` | the pointer: a plain arrow and hand |
 | `logos/` | partner and client logos |
 | `briefs.json`, `videos.json` | newest briefs and videos; the page shows the latest three of each |
 

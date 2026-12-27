@@ -1,2 +1,0 @@
-arrow.svg and hand.svg are adapted from Phosphor Icons 2.1.1 ("cursor" and "hand-pointing", fill).
-MIT License, Copyright (c) 2023 Phosphor Icons. https://github.com/phosphor-icons/core
