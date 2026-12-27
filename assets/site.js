@@ -50,8 +50,8 @@ function pageMotion() {
   setTimeout(() => $$('.h2-split .w > span').forEach(e => { if (!gsap.isTweening(e) && e.getBoundingClientRect().top < innerHeight) e.style.transform = 'none'; }), 5000);
 }
 
-/* ---------- three ways to work with us: each arrangement opens out once, when it comes into view ---------- */
-function ways() { $$('.way').forEach(w => (motion ? inView(w, () => w.classList.add('in'), '0px 0px -18% 0px') : w.classList.add('in'))); }
+/* ---------- how we work with you: the map zooms in once, when it comes into view ---------- */
+function ways() { const g = $('.ways-grid'); if (motion) inView(g, () => g.classList.add('in'), '0px 0px -30% 0px'); else g.classList.add('in'); }
 
 /* ---------- book stages: Barometer, India Horizon ----------
    The book never takes over the page. It turns only when the wheel is used with the pointer on the book
@@ -84,7 +84,10 @@ function bookStage(section) {
   choose(books[0], first);
   $$('[data-request]', section).forEach(btn => btn.addEventListener('click', () => {
     const b = s.pending || s.book.book;
-    if (b.gate) openGate(b.gate, btn); else if (b.href) window.open(b.href, '_blank', 'noopener'); else { subject = b.title; pickKind('subscribe'); goTo('#contact'); $('#cName').focus({ preventScroll: true }); }
+    if (b.gate) openGate(b.gate, btn); else if (b.href) window.open(b.href, '_blank', 'noopener'); else {
+      const m = $('#cMsg'); if (!m.value.trim()) m.value = 'I would like to know more about ' + b.title + ', ' + b.label + '.';
+      goTo('#contact'); $('#cName').focus({ preventScroll: true });
+    }
   }));
   const step = d => { if (s.pending) return; s.target = clamp(Math.round(s.target) + d, 0, s.book.max); s.book.load(); buttons(); };
   if (prev) { prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); }
@@ -152,12 +155,13 @@ function pillars() {
 /* ---------- latest insights ----------
    The page ships with the newest items written in. When it is served over HTTP this checks briefs.json and
    videos.json, which the repository's own jobs keep current, and shows anything newer. */
+const getJson = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json(); };
+const CLIPS = ['RyjxXA02vO4'];   /* videos that are only a clip from a longer one; also listed in update_videos.py */
 const EXCLUDE = /syria/i;      /* the firm asked for these briefs not to be on the homepage */
 async function latest() {
   if (!location.protocol.startsWith('http')) return;
-  const load = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json(); };
   const file = href => { let h = href; try { h = decodeURIComponent(href); } catch { /* a plain % in the name */ } return h.split('/').pop().normalize('NFC'); };
-  load('briefs.json').then(({ briefs }) => {
+  getJson('briefs.json').then(({ briefs }) => {
     const box = $('#briefs'), cards = $$('.brief', box), written = new Map(cards.map(c => [file(c.getAttribute('href')), c]));
     const newest = briefs.filter(b => b.title && b.href && !EXCLUDE.test([b.title, b.subtitle, b.description, b.href].join(' '))).slice(0, cards.length);
     if (newest.length < cards.length || newest.every((b, i) => file(b.href) === file(cards[i].getAttribute('href')))) return;
@@ -171,9 +175,9 @@ async function latest() {
       return c;
     }));
   }).catch(() => {});
-  load('videos.json').then(videos => {
+  getJson('videos.json').then(videos => {
     const cards = $$('#videos .video');
-    videos.filter(v => !EXCLUDE.test(v.title)).slice(0, cards.length).forEach((v, i) => {
+    videos.filter(v => !EXCLUDE.test(v.title) && !CLIPS.includes(v.id)).slice(0, cards.length).forEach((v, i) => {
       if (cards[i].href.includes(v.id)) return;
       cards[i].href = 'https://www.youtube.com/watch?v=' + v.id;
       $('img', cards[i]).src = 'https://i.ytimg.com/vi/' + v.id + '/hq720.jpg';
@@ -182,13 +186,34 @@ async function latest() {
   }).catch(() => {});
 }
 
-/* ---------- clients ---------- */
-/* six sets of logos, moved along by exactly one set, so the strip has no gap and no jump on any screen */
-function marquee() {
-  const track = $('#logoTrack'); if (!track || reduced) return;
-  const set = [...track.children];
-  for (let i = 0; i < 5; i++) set.forEach(a => { const c = a.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; track.append(c); });
-  track.classList.add('moving');
+/* ---------- partners and clients ----------
+   partners.json is the list to edit. The page ships with a copy written in, so it reads without scripts and
+   does not jump; if the file says something different, the page shows the file.
+   Each entry: name, text and logo, and if wanted url, width (of the logo, in pixels) and dark (a navy tile).
+   Partners also have a region. Partners of one region share a heading, in the order they first appear. */
+const add = (parent, tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; parent.append(x); return x; };
+function orgTile(list, o, heading) {
+  const li = add(list, 'li', 'partner'), link = /^https?:/.test(o.url || '');
+  const box = add(li, link ? 'a' : 'div', 'tile' + (o.dark ? ' navy' : '')), img = add(box, 'img'), words = add(li, 'div');
+  if (link) { box.href = o.url; box.target = '_blank'; box.rel = 'noopener'; }
+  img.loading = 'lazy'; img.alt = o.name; img.style.setProperty('--w', (o.width || 200) + 'px'); img.src = o.logo;
+  add(words, heading, '', o.name); add(words, 'p', '', o.text || '');
+}
+async function orgs() {
+  if (!location.protocol.startsWith('http')) return;
+  const { partners, clients } = await getJson('partners.json');
+  const shown = box => $$('.partner', box).map(li => [li.closest('.region') ? $('h3', li.closest('.region')).textContent : '', $('h3,h4', li).textContent, $('p', li).textContent, $('.tile', li).getAttribute('href') || '', $('img', li).getAttribute('src'), parseInt($('img', li).style.getPropertyValue('--w')), $('.tile', li).classList.contains('navy')].join('|')).join();
+  const wanted = list => list.map(o => [o.region || '', o.name, o.text || '', o.url || '', o.logo, o.width || 200, !!o.dark].join('|')).join();
+  const regions = $('#partnerList'), tiles = $('#clientList');
+  if (partners && partners.length && shown(regions) !== wanted(partners)) {
+    regions.replaceChildren();
+    for (const name of new Set(partners.map(o => o.region))) {
+      const own = partners.filter(o => o.region === name), box = add(regions, 'div', 'region');
+      box.dataset.n = Math.min(own.length, 3); add(box, 'h3', '', name);
+      const list = add(box, 'ul', 'tiles'); own.forEach(o => orgTile(list, o, 'h4'));
+    }
+  }
+  if (clients && clients.length && shown(tiles) !== wanted(clients)) { tiles.replaceChildren(); clients.forEach(o => orgTile(tiles, o, 'h3')); }
 }
 
 /* ---------- forms ----------
@@ -201,32 +226,23 @@ async function post(path, body) {
   if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: res.status });
 }
 
-const form = $('#contactForm'), segs = $$('.seg button', form), statusEl = $('#cStatus'), msgWrap = $('#msgWrap');
-let kind = 'advisory', subject = '';
-function pickKind(k) {
-  kind = k; segs.forEach(b => { const on = b.dataset.kind === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
-  msgWrap.hidden = k === 'subscribe'; statusEl.textContent = '';
-}
-segs.forEach((b, i) => {
-  b.addEventListener('click', () => { subject = ''; pickKind(b.dataset.kind); });
-  b.addEventListener('keydown', e => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const n = segs[(i + 1) % segs.length]; n.click(); n.focus(); });
-});
+const form = $('#contactForm'), statusEl = $('#cStatus');
 function clearError() { statusEl.classList.remove('bad'); statusEl.textContent = ''; form.append(statusEl); $$('[aria-invalid]', form).forEach(f => { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); }); }
 form.addEventListener('input', () => { if (statusEl.classList.contains('bad')) clearError(); });
 form.addEventListener('submit', async e => {
   e.preventDefault();
-  const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])), sub = kind === 'subscribe';
+  const d = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
   const stop = (id, text) => { const f = $(id); f.after(statusEl); statusEl.textContent = text; statusEl.classList.add('bad'); f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', 'cStatus'); f.focus(); };
   clearError();
   if (d.name.length < 2) return stop('#cName', 'Please enter your full name.');
   if (!VALID_EMAIL.test(d.email)) return stop('#cEmail', 'Please enter a valid work email.');
-  if (!sub && d.message.length < 10) return stop('#cMsg', 'Please tell us what you need help with.');
+  if (d.message.length < 10) return stop('#cMsg', 'Please tell us what you need help with.');
   const btn = $('#cSubmit'); btn.disabled = true; statusEl.textContent = 'Sending…';
   try {
-    await post('/contact', { ...d, role: sub ? 'Subscription request' : 'Advice request', message: sub ? 'Subscription request from the website' + (subject ? ': ' + subject : '') + '.' : d.message });
-    statusEl.textContent = sub ? 'Thank you. We have your request and will reply by email.' : 'Thank you. We have your message and will reply by email.';
+    await post('/contact', { ...d, role: 'Advice request' });
+    statusEl.textContent = 'Thank you. We have your message and will reply by email.';
     form.reset();
-  } catch { statusEl.textContent = (sub ? 'Your request was not sent.' : 'Your message was not sent.') + ' Please email us at ' + EMAIL + '.'; }
+  } catch { statusEl.textContent = 'Your message was not sent. Please email us at ' + EMAIL + '.'; }
   finally { btn.disabled = false; }
 });
 
@@ -272,9 +288,8 @@ ways();
 pillars();
 $$('.bookstage').forEach(bookStage);
 requestAnimationFrame(stageLoop);
-marquee();
 latest();
-pickKind('advisory');
+orgs().catch(() => {});
 if (motion) {
   if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh());
   addEventListener('load', () => setTimeout(() => ScrollTrigger.refresh(), 300));

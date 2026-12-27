@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 
 CHANNEL_ID = "UCWRTqq6-EvvaPQrSLl8cbZQ"  # youtube.com/@GeoeconomicStrategyUnit
 VIDEO_COUNT = 3
+CLIPS = {"RyjxXA02vO4"}  # cut from a longer video and not tagged with a hashtag; also listed in assets/site.js
 FEED = f"https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}"
 NS = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
 
@@ -33,7 +34,7 @@ def latest_videos():
     videos = []
     for entry in ET.fromstring(fetch(FEED)).findall("atom:entry", NS):
         title = entry.find("atom:title", NS).text
-        if "#" in title:  # short clips are tagged with hashtags
+        if "#" in title or entry.find("yt:videoId", NS).text in CLIPS:  # short clips are tagged with hashtags
             continue
         videos.append({
             "id": entry.find("yt:videoId", NS).text,

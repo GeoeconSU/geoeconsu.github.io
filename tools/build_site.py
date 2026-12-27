@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "_site")
 LIVE = "https://geoecon.solutions/"
 PAGES = ["index.html", "privacy.html", "terms.html"]
-DATA = ["briefs.json", "videos.json"]          # read by the page at run time
+DATA = ["briefs.json", "videos.json", "partners.json"]          # read by the page at run time
 ATTR = re.compile(r'(\b(?:src|href|poster)=")([^"]+)(")')
 CSS_URL = re.compile(r'url\(\s*["\']?([^"\')]+)["\']?\s*\)')
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|#)", re.I)
@@ -96,6 +96,9 @@ def main():
         problems.append("assets/books/books.js does not match books.json: run tools/build_book.py again")
     for d in DATA:
         want(d, "page data")
+    orgs = json.load(open(os.path.join(ROOT, "partners.json"), encoding="utf-8"))
+    for o in orgs["partners"] + orgs["clients"]:
+        want(o["logo"], "partners.json")
     for b in json.load(open(os.path.join(ROOT, "briefs.json"), encoding="utf-8"))["briefs"][:6]:   # the ones the page can show
         if not exists(b["href"]):
             problems.append(f"briefs.json: missing {b['href']}")
