@@ -37,15 +37,16 @@ Needs Python 3 with `pip install pymupdf pillow`.
 | `assets/ambient.js` | dot-field background |
 | `assets/globe.classic.js`, `assets/land-mask.js` | hero globe and its continent mask |
 | `assets/books/` | generated page images and manifest |
-| `assets/covers/` | small report covers on the table in "Three ways to work with us" |
-| `logos/` | partner and client logos |
+| `assets/covers/` | report covers shown when scripts are off |
+| `partners.json`, `logos/` | partners and clients, and their logos |
 | `briefs.json`, `videos.json` | newest briefs and videos; the page shows the latest three of each |
 
-## Add a partner
+## Add a partner or a client
 
-Copy one `<li class="partner">` block in the "Our partners" section of `index.html`. Put the logo in `logos/`
-with a transparent background and set `--w` to the width it should have on the page. For a logo made for dark
-backgrounds, use `class="tile navy"`.
+Edit `partners.json`: copy one line, change the name, link, logo and region. Put the logo in `logos/` with a
+transparent background and set `width` to the width it should have on the page, in pixels. Logos sit on a light
+sheet, so use the version made for light backgrounds. The page also holds a written-in copy of the list in `index.html`; if the
+two differ, the page shows `partners.json`.
 
 ## Build and check a preview
 
