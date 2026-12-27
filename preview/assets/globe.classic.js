@@ -186,10 +186,11 @@ function createGlobeFromData(imageData, imgWidth, imgHeight) {
     oceanGeometry.setAttribute('position', new THREE.Float32BufferAttribute(oceanPositions, 3));
 
     const oceanMaterial = new THREE.ShaderMaterial({
-        uniforms: { u_time: { value: 0 }, uSize: { value: Math.min(window.devicePixelRatio, 2) * 1.4 } },
+        uniforms: { u_time: { value: 0 }, uSize: { value: Math.min(window.devicePixelRatio, 2) * 1.4 }, uDots: { value: new THREE.Color() } },
         vertexShader: vertex,
-        fragmentShader: fragment.replace('vec3 colorGold = vec3(0.796, 0.658, 0.305);', 'vec3 colorGold = vec3(0.44, 0.40, 0.86);')
-                                .replace('vec3 colorWhite = vec3(0.8, 0.85, 0.9);', 'vec3 colorWhite = vec3(0.38, 0.34, 0.80);'), 
+        fragmentShader: fragment.replace('vec3 colorGold = vec3(0.796, 0.658, 0.305);', 'uniform vec3 uDots;')
+                                .replace('vec3 colorWhite = vec3(0.8, 0.85, 0.9);', '')
+                                .replace('mix(colorGold, colorWhite, pct)', 'uDots * mix(1.0, 0.9, pct)'),
         transparent: true,
         blending: THREE.NormalBlending,   // adding light to a blue page would turn the gold white
         depthWrite: false
@@ -200,8 +201,17 @@ function createGlobeFromData(imageData, imgWidth, imgHeight) {
     materials.push(oceanMaterial);
 
     const innerGeo = new THREE.SphereGeometry(dotSphereRadius - 0.5, 32, 32);
-    const innerMat = new THREE.MeshBasicMaterial({ color: 0x131145 });
+    const innerMat = new THREE.MeshBasicMaterial();
     scene.add(new THREE.Mesh(innerGeo, innerMat));
+
+    // The sphere and its sea dots take their colours from the stylesheet
+    const tint = () => {
+        const css = getComputedStyle(document.documentElement);
+        innerMat.color.set(css.getPropertyValue('--globe').trim());
+        oceanMaterial.uniforms.uDots.value.set(css.getPropertyValue('--dots').trim());
+    };
+    tint();
+    addEventListener('gsu-colour', tint);
 }
 
 function createFallbackGlobe() {
