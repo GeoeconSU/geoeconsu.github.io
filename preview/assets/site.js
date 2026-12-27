@@ -190,31 +190,38 @@ async function latest() {
 /* ---------- partners and clients ----------
    partners.json is the list to edit. The page ships with a copy written in, so it reads without scripts and
    does not jump; if the file says something different, the page shows the file.
-   Each entry: name, text and logo, and if wanted url, width (of the logo, in pixels) and dark (a navy tile).
+   Each entry: name and logo, and if wanted url and width (of the logo, in pixels). Logos sit on a light sheet.
+   The name is read out by screen readers and shown if the logo cannot load.
    Partners also have a region. Partners of one region share a heading, in the order they first appear. An empty list is ignored. */
 const add = (parent, tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; parent.append(x); return x; };
-function orgTile(list, o, heading) {
+function orgTile(list, o) {
   const li = add(list, 'li', 'partner'), link = /^https?:/.test(o.url || '');
-  const box = add(li, link ? 'a' : 'div', 'tile' + (o.dark ? ' navy' : '')), img = add(box, 'img'), words = add(li, 'div');
+  const box = add(li, link ? 'a' : 'div', 'tile'), img = add(box, 'img');
   if (link) { box.href = o.url; box.target = '_blank'; box.rel = 'noopener'; }
   img.loading = 'lazy'; img.alt = o.name; img.style.setProperty('--w', (o.width || 200) + 'px'); img.src = o.logo;
-  add(words, heading, '', o.name); add(words, 'p', '', o.text || '');
+}
+/* the sheet opens from left to right, then the logos come in one after another */
+function sheets() {
+  $$('.sheet').forEach(sheet => {
+    const show = () => { $$('.partner', sheet).forEach((li, i) => li.style.setProperty('--i', i)); sheet.classList.add('in'); };
+    if (motion) inView(sheet, show, '0px 0px -22% 0px'); else show();
+  });
 }
 async function orgs() {
   if (!location.protocol.startsWith('http')) return;
   const { partners, clients } = await getJson('partners.json');
-  const shown = box => $$('.partner', box).map(li => [li.closest('.region') ? $('h3', li.closest('.region')).textContent : '', $('h3,h4', li).textContent, $('p', li).textContent, $('.tile', li).getAttribute('href') || '', $('img', li).getAttribute('src'), parseInt($('img', li).style.getPropertyValue('--w')), $('.tile', li).classList.contains('navy')].join('|')).join();
-  const wanted = list => list.map(o => [o.region || '', o.name, o.text || '', o.url || '', o.logo, o.width || 200, !!o.dark].join('|')).join();
+  const shown = box => $$('.partner', box).map(li => [li.closest('.region') ? $('h3', li.closest('.region')).textContent : '', $('img', li).alt, $('.tile', li).getAttribute('href') || '', $('img', li).getAttribute('src'), parseInt($('img', li).style.getPropertyValue('--w'))].join('|')).join();
+  const wanted = list => list.map(o => [o.region || '', o.name, o.url || '', o.logo, o.width || 200].join('|')).join();
   const regions = $('#partnerList'), tiles = $('#clientList');
   if (partners && partners.length && shown(regions) !== wanted(partners)) {
     regions.replaceChildren();
     for (const name of new Set(partners.map(o => o.region))) {
       const own = partners.filter(o => o.region === name), box = add(regions, 'div', 'region');
       box.dataset.n = Math.min(own.length, 3); add(box, 'h3', '', name);
-      const list = add(box, 'ul', 'tiles'); own.forEach(o => orgTile(list, o, 'h4'));
+      const list = add(box, 'ul', 'tiles'); own.forEach(o => orgTile(list, o));
     }
   }
-  if (clients && clients.length && shown(tiles) !== wanted(clients)) { tiles.replaceChildren(); clients.forEach(o => orgTile(tiles, o, 'h3')); }
+  if (clients && clients.length && shown(tiles) !== wanted(clients)) { tiles.replaceChildren(); clients.forEach(o => orgTile(tiles, o)); }
 }
 
 /* ---------- forms ----------
@@ -286,6 +293,7 @@ document.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 pageMotion();
 ways();
+sheets();
 pillars();
 $$('.bookstage').forEach(bookStage);
 requestAnimationFrame(stageLoop);

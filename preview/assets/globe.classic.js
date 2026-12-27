@@ -93,7 +93,7 @@ function init() {
     controls.dampingFactor = 0.05;
     controls.enableZoom = false; controls.enablePan = false; controls.rotateSpeed = 0.55;
     controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    controls.autoRotateSpeed = 0.8;
+    controls.autoRotateSpeed = 1.1;
 
     // Touch: a swipe up or down scrolls the page, a swipe sideways turns the globe. OrbitControls would take both.
     renderer.domElement.style.touchAction = 'pan-y';
@@ -205,13 +205,9 @@ function createGlobeFromData(imageData, imgWidth, imgHeight) {
     scene.add(new THREE.Mesh(innerGeo, innerMat));
 
     // The sphere and its sea dots take their colours from the stylesheet
-    const tint = () => {
-        const css = getComputedStyle(document.documentElement);
-        innerMat.color.set(css.getPropertyValue('--globe').trim());
-        oceanMaterial.uniforms.uDots.value.set(css.getPropertyValue('--dots').trim());
-    };
-    tint();
-    addEventListener('gsu-colour', tint);
+    const css = getComputedStyle(document.documentElement);
+    innerMat.color.set(css.getPropertyValue('--globe').trim());
+    oceanMaterial.uniforms.uDots.value.set(css.getPropertyValue('--dots').trim());
 }
 
 function createFallbackGlobe() {
@@ -288,6 +284,7 @@ function createLines() {
 
 // --- LOOP ---
 
+let wide = window.innerWidth > 900;
 function onWindowResize() {
     const width = container.offsetWidth;
     const height = container.offsetHeight;
@@ -295,9 +292,10 @@ function onWindowResize() {
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
     
-    // Re-center and adjust zoom on mobile
-    if(window.innerWidth < 900) camera.position.set(0, 0, 50);
-    else camera.position.set(15, 10, 45);
+    // Re-center only when the layout changes between phone and desktop, so the globe never jumps back while turning
+    if ((window.innerWidth > 900) === wide) return;
+    wide = !wide;
+    if (wide) camera.position.set(15, 10, 45); else camera.position.set(0, 0, 50);
 }
 
 // Draw only while the globe is on screen
