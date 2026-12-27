@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write  # Allow pushing commits
+  pages: write      # ask Pages to rebuild: commits made by a workflow do not trigger it
 
 jobs:
   process-pdfs:
@@ -37,6 +38,7 @@ jobs:
           python process_pdf.py
 
       - name: Commit and push changes
+        id: commit
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "🤖 Auto-update briefs.json from PDF upload"
@@ -44,3 +46,9 @@ jobs:
           commit_user_name: "GSU Bot"
           commit_user_email: "bot@geoecon.solutions"
           commit_author: "GSU Bot <bot@geoecon.solutions>"
+
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.changes_detected == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

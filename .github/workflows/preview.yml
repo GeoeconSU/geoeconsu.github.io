@@ -1,0 +1,61 @@
+name: Homepage preview
+
+# Every push to homepage-2027 builds the homepage, checks that nothing is missing, and publishes it at
+# https://geoecon.solutions/preview/
+#
+# GitHub Pages serves this repository from main, so publishing means updating the preview/ folder on main.
+# The job changes nothing else on main. To take the preview down, delete the homepage-2027 branch first (a push to
+# it would bring the preview back), then delete preview/ and this file on main.
+
+on:
+  push:
+    branches: [homepage-2027]
+  workflow_dispatch:
+
+concurrency:
+  group: homepage-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/homepage-2027'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # commit preview/ to main
+      pages: write      # ask Pages to rebuild: commits made by a workflow do not trigger it
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build and check
+        run: python tools/build_site.py
+      - name: Check the scripts parse
+        run: for f in assets/*.js; do node --check "$f"; done
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: live
+          sparse-checkout: preview
+      - name: Update preview/ on main
+        id: commit
+        working-directory: live
+        run: |
+          rsync -a --delete ../_site/ preview/
+          git add preview
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          if git diff --cached --name-only | grep -v '^preview/'; then echo "Refusing: files outside preview/ would change"; exit 1; fi
+          git config user.name "GSU Bot"
+          git config user.email "bot@geoecon.solutions"
+          git commit -q -m "Update homepage preview from ${GITHUB_SHA::7}"
+          for n in 1 2 3; do
+            if git push origin HEAD:main; then echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            git pull -q --rebase origin main
+          done
+          exit 1
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

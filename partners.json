@@ -1,0 +1,17 @@
+{
+  "partners": [
+    { "region": "India", "name": "Informa Markets", "url": "https://www.informamarkets.com/", "logo": "logos/informa-markets.webp", "width": 124 },
+    { "region": "India", "name": "O.P. Jindal Global University", "url": "https://jgu.edu.in/", "logo": "logos/jgu-logo-light.webp", "width": 250 },
+    { "region": "North America", "name": "Country Risk Solutions", "url": "https://www.countryrisksolutions.com/", "logo": "logos/country-risk-solutions.webp", "width": 270 },
+    { "region": "North America", "name": "Multilateral Accountability Associates", "url": "https://www.multilateralaccountability.ai/", "logo": "logos/multilateral-accountability-associates.webp", "width": 280 },
+    { "region": "Africa", "name": "EABIAC", "logo": "logos/eabiac-light.webp", "width": 172 },
+    { "region": "Europe", "name": "KGCP", "url": "https://kgcp.co.uk/", "logo": "logos/kgcp.webp", "width": 210 },
+    { "region": "Latin America", "name": "IndiAndes", "url": "https://indiandes.com/en", "logo": "logos/indiandes.webp", "width": 240 }
+  ],
+  "clients": [
+    { "name": "KSR Marine Services", "url": "https://ksrmarine.com/", "logo": "logos/ksr-logo.svg", "width": 170 },
+    { "name": "Compounding Advantage India", "url": "https://tcaglobal.in/", "logo": "logos/tca-logo.webp", "width": 230 },
+    { "name": "Altmin", "url": "https://www.altmin.in/", "logo": "logos/altmin-logo.webp", "width": 150 },
+    { "name": "GTTCI", "url": "https://gttcindia.com/", "logo": "logos/gttci-logo.webp", "width": 210 }
+  ]
+}

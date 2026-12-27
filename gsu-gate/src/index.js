@@ -6,6 +6,7 @@ const ALLOWED_ORIGINS = [
 
 // Only these filenames can be requested — prevents arbitrary URL fetch
 const ALLOWED_PDFS = {
+  'GRB Q3 2026.pdf': 'docs/GRB Q3 2026.pdf',
   'GRB Q2 2026.pdf': 'docs/GRB Q2 2026.pdf',
   'GRB Q1 2026.pdf': 'docs/GRB Q1 2026.pdf',
   'GRB Q4 2025.pdf': 'docs/GRB Q4 2025.pdf',
@@ -317,7 +318,7 @@ async function sendReportEmail(env, to, name, filename, pdfUrl) {
             <hr style="border:none;border-top:1px solid #eee;margin:0 0 24px;">
 
             <p style="font-size:13px;color:#888;line-height:1.6;margin:0 0 20px;">
-              For any questions on the report, contact us at <a href="mailto:geoecon@16thcouncil.uk" style="color:#888;">geoecon@16thcouncil.uk</a>
+              For any questions on the report, contact us at <a href="mailto:research@geoecon.solutions" style="color:#888;">research@geoecon.solutions</a>
             </p>
 
             <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;">
@@ -340,7 +341,7 @@ async function sendReportEmail(env, to, name, filename, pdfUrl) {
               </tr>
             </table>
 
-            <p style="font-size:11px;color:#bbb;margin:0;">geoecon.solutions &nbsp;&middot;&nbsp; The Sixteenth Council &nbsp;&middot;&nbsp; London</p>
+            <p style="font-size:11px;color:#bbb;margin:0;">geoecon.solutions &nbsp;&middot;&nbsp; Hyderabad, India</p>
           </div>
 
         </div>
