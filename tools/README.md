@@ -44,8 +44,9 @@ Needs Python 3 with `pip install pymupdf pillow`.
 ## Add a partner or a client
 
 Edit `partners.json`: copy one line, change the name, link, logo and region. Put the logo in `logos/` with a
-transparent background and set `width` to the width it should have on the page, in pixels. Logos sit on a light
-sheet, so use the version made for light backgrounds. The page also holds a written-in copy of the list in `index.html`; if the
+transparent background and set `width` to the width it should have on the page, in pixels. Logos sit on light
+tiles, so use the version made for light backgrounds. A new region also needs a map: add its outline to
+`tools/build_region_maps.py` and run it; without one the tile shows only the name. The page also holds a written-in copy of the list in `index.html`; if the
 two differ, the page shows `partners.json`.
 
 ## Build and check a preview
