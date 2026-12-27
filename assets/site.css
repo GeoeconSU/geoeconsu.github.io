@@ -1,9 +1,9 @@
 /* GSU homepage. Tokens first, then one block per section in page order. */
 :root{
-  --bg:#15134b; --ink:#f3f0e7; --muted:#d6d2c8; --accent:#DDC594; --accent-ink:#15134b;
-  --surface:rgba(238,234,224,.05); --raised:rgba(238,234,224,.13); --solid:#272560; --panel:#100f3b;
-  --deep:#121041; --lift:#33316d; --dark:#0e0c31; --globe:#131145; --dots:#6763db;
-  --glow:rgba(81,79,144,.28); --halo:rgba(134,131,204,.30); --bar:rgba(19,17,68,.86); --scrim:rgba(9,9,34,.84);
+  --bg:#273149; --ink:#f3f0e7; --muted:#d6d2c8; --accent:#DDC594; --accent-ink:#273149;
+  --surface:rgba(238,234,224,.05); --raised:rgba(238,234,224,.13); --solid:#37425e; --panel:#1e2639;
+  --deep:#222a3f; --lift:#414d6c; --dark:#19202f; --globe:#242d43; --dots:#7593db;
+  --glow:rgba(91,106,143,0.28); --halo:rgba(136,156,204,0.3); --bar:rgba(35,44,66,0.86); --scrim:rgba(18,22,33,0.84);
   --font-display:'Playfair Display',Georgia,serif; --font-text:'EB Garamond',Georgia,serif;
   --step-small:clamp(1rem,.95rem + .2vw,1.0625rem);
   --step-body:clamp(1.125rem,1.05rem + .3vw,1.25rem);
