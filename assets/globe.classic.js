@@ -200,7 +200,7 @@ function createGlobeFromData(imageData, imgWidth, imgHeight) {
     materials.push(oceanMaterial);
 
     const innerGeo = new THREE.SphereGeometry(dotSphereRadius - 0.5, 32, 32);
-    const innerMat = new THREE.MeshBasicMaterial({ color: 0x180469 });
+    const innerMat = new THREE.MeshBasicMaterial({ color: 0x131145 });
     scene.add(new THREE.Mesh(innerGeo, innerMat));
 }
 
